@@ -586,11 +586,19 @@ def _add_viscosity_k1(res: dict, T_K: float) -> None:
 ML_VISC_T_RANGE_K = (233.15, 393.15)        # delta_ml_viscosity README: correction defined over the 233-393 K training range
 
 
-@lru_cache(maxsize=1)
 def _ml_visc_margins() -> dict:
-    """R-MLV-6 ML margins (ln, alpha 0.10) read from the committed delta_ml_viscosity readings."""
+    """R-MLV-6 ML margins (ln, alpha 0.10) for the served viscosity model.  Default single-regime model: the pre-hybrid
+    readings kept at results/v11/hybrid_check/readings_before_hybrid.json (commit 5c38a02).  Opt-in warm hybrid
+    (FUELBLEND_VISC_WARM_HYBRID=1): the committed BASE delta_ml_viscosity readings, which were regenerated for the hybrid."""
+    from fuelblend.ml.viscosity_pair import warm_hybrid_enabled
+    return _ml_visc_margins_for(warm_hybrid_enabled())
+
+
+@lru_cache(maxsize=2)
+def _ml_visc_margins_for(warm: bool) -> dict:
     import json
-    d = json.loads((ROOT / "results" / "v5" / "BASE" / "delta_ml_viscosity" / "readings.json").read_text())["R-MLV-6"]["ml"]
+    f = (ROOT / "results" / "v5" / "BASE" / "delta_ml_viscosity" / "readings.json") if warm else (ROOT / "results" / "v11" / "hybrid_check" / "readings_before_hybrid.json")
+    d = json.loads(f.read_text())["R-MLV-6"]["ml"]
     return {k: float(v["margin"]) for k, v in d.items()}
 
 
@@ -670,7 +678,7 @@ def _add_density_ml(out: dict, ctx, pm: PropMap, T_K: float, composition_kind: s
     except Exception as e:                                      # model files missing or feature failure
         return _none(f"ml model unavailable ({type(e).__name__})")
     ok = composition_kind == "known" and len(smi) == 2
-    w = [] if ok else ["ml_pair_excess_volume_no_margin: margin only for known binaries (R-MLD-3 ternaries failed; real fuels not tested)"]
+    w = [] if ok else ["ml_pair_excess_volume_no_margin: margin only for known binaries (R-MLD-3 ternaries failed; real fuels: no skill shown, v12)"]
     v = float(res["value"] * r["rho_ml"] / r["rho_ideal"])     # same correction ratio applied on the API's ideal value
     lo, hi = (v - m, v + m) if ok else (math.nan, math.nan)
     res["variants"]["ml_pair_excess_volume"] = dict(base, value=v, excess_volume_cm3_mol=r["excess_volume_cm3_mol"], status="ok",

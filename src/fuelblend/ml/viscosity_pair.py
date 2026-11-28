@@ -9,6 +9,7 @@ domain_status(smiles_list, T_K).  Heavy objects (registry, frozen pure grid, boo
 """
 from __future__ import annotations
 
+import os
 import json
 from functools import lru_cache
 from itertools import combinations_with_replacement
@@ -111,9 +112,20 @@ def load_model():
     return _MODEL
 
 
+WARM_HYBRID_ENV = "FUELBLEND_VISC_WARM_HYBRID"
+
+
+def warm_hybrid_enabled() -> bool:
+    """The single-regime model (manuscript default) serves every T unless FUELBLEND_VISC_WARM_HYBRID=1 opts in to the
+    exploratory v11c warm hybrid (tuned booster for T >= COLD_GATE_K)."""
+    return os.environ.get(WARM_HYBRID_ENV, "0").strip() == "1"
+
+
 def load_model_warm():
-    """Warm-bin booster, or None when model_warm.txt is absent (then the single model serves every T)."""
+    """Warm-bin booster when the hybrid is opted in and model_warm.txt exists, else False (single model serves every T)."""
     global _MODEL_WARM
+    if not warm_hybrid_enabled():
+        return False
     if _MODEL_WARM is None:
         f = MODEL_DIR / "model_warm.txt"
         if not f.exists():
@@ -149,11 +161,11 @@ def pair_features(smiles_i: str, smiles_j: str, T_K: float) -> pd.DataFrame:
 def interaction_matrix(smiles_list, T_K: float) -> np.ndarray:
     """Symmetric (n, n) matrix of g, zero diagonal.  Memoised on (members, T): g does not depend on the fractions, so an optimiser
     that re-evaluates many recipes of one pool at one temperature pays for the LightGBM call once (a copy is returned)."""
-    return _interaction_matrix_cached(tuple(smiles_list), float(T_K)).copy()
+    return _interaction_matrix_cached(tuple(smiles_list), float(T_K), warm_hybrid_enabled()).copy()
 
 
 @lru_cache(maxsize=4096)
-def _interaction_matrix_cached(smiles_list: tuple, T_K: float) -> np.ndarray:
+def _interaction_matrix_cached(smiles_list: tuple, T_K: float, warm: bool = False) -> np.ndarray:   # warm: cache key only
     ctx = context()
     idx = [ctx.index_of(s) for s in smiles_list]
     if not all(ctx.usable(i) for i in idx):

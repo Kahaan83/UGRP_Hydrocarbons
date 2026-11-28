@@ -2,11 +2,13 @@
 
 *Predicting jet-fuel blend properties from composition: physics first, machine learning only where it was proven to help, a measured safety margin on every number, and a clear label wherever the model has no skill.*
 
-Authors: Kahaan Shah, Namyaa Parmar, Arijit Ganguli, A. S. K. Sinha, Ahmedabad University.
+Authors: Kahaan Shah, Namyaa Parmar, Arijit Ganguli, Jayendra Bhalodiya, A. S. K. Sinha, Ahmedabad University.
 
 **Who this guide is for.** Anyone, including a reader who has never studied chemistry, fuels, statistics or machine learning. Part A builds the background from nothing. Parts 0 to 14 then explain every term, every decision, the current status, every important code file and how to run it. If you only have five minutes, read Part A section A9 and then section 0.
 
-**Source of truth for numbers.** `docs/final_numbers_v5.md` (blends), `docs/final_numbers_v7.md` (pure compounds, best method per property) and `Fuel_Blend_Methodology.pdf`. If a number in this guide ever disagrees with those, they win. Worked examples in this guide that use made-up round numbers are marked **(illustration)** and are not results.
+**Source of truth for numbers.** The manuscript `manuscript/manuscript_v11c.tex` for every paper claim, backed by `docs/final_numbers_v5.md` (blends), `docs/final_numbers_v11c.md` (v11 to v11c changes) and `docs/final_numbers_v7.md` (pure compounds). `Fuel_Blend_Methodology.pdf` is rendered from `docs/methodology_v11c.html` and matches the manuscript. If a number in this guide ever disagrees with those, they win.
+
+**Alignment with the manuscript (v11c).** (1) The framework is an evaluation protocol and a prescreen for flash point and warm-range density and viscosity, not a qualification engine; freezing point and viscosity at -20 C have no real-fuel skill. (2) The manuscript reports **no design results**; inverse design (section 8) is code plus an outlook, and its v5 table is kept here only as engineering history. (3) The **default viscosity model is the single-regime pair correction** (dev 0.0599, locked 0.0311 ln, warm margin 0.1343 ln); the v11c warm hybrid is an exploratory variant (locked 0.0290, margin 0.1258 nested / 0.1195 deployed). The API serves the single-regime model by default (margins from `results/v11/hybrid_check/readings_before_hybrid.json`); set `FUELBLEND_VISC_WARM_HYBRID=1` to serve the warm hybrid (margins from the BASE `delta_ml_viscosity` readings). (4) Density uses the tuned pair model (dev 0.9076, locked 0.8389 kg/m3, margin 4.5424) for binaries of known molecules. (5) Smoke point, heat-of-combustion margins and octane are API or research features that the manuscript does not report. Worked examples in this guide that use made-up round numbers are marked **(illustration)** and are not results.
 
 **Contents**
 
@@ -63,7 +65,7 @@ Fuels must satisfy a **specification** (spec): a list of limits written in stand
 
 Each of these is normally checked by a **laboratory test** on a physical sample. Lab tests cost time and money and need the fuel to exist already.
 
-If we could **predict** the properties from the composition on a computer, we could (1) check a recipe before making it, and (2) run the process backwards (**inverse design**): ask the computer to search the space of recipes for one that meets the spec. That is the goal of this project.
+If we could **predict** the properties from the composition on a computer, we could (1) check a recipe before making it (a **prescreen**), and later (2) run the process backwards (**inverse design**): search the space of recipes for one that meets the spec. The manuscript delivers (1) for flash point and warm-range density and viscosity; (2) is an outlook, because freezing point and cold viscosity are not yet predicted with skill on real fuels.
 
 ## A3. The properties in plain words
 
@@ -89,11 +91,11 @@ A **model** is a function that takes inputs and returns a prediction. **Machine 
 1. **Generalisation.** A model is only useful if it works on cases it has not seen. Testing it on the same examples it was tuned on is meaningless, because a model can simply memorise them (**overfitting**). So we keep some data aside, never tune on it, and measure the error there (**held-out** or **test** data).
 2. **Leakage and circularity.** If the test data are secretly related to the training data, the test is too easy. In this project the key danger is that several measurements belong to the same chemical mixture (the same two molecules at many ratios and temperatures). Those rows are near-copies. So we hold out **whole systems** (whole sets of molecules) rather than random rows.
 
-The cautionary tale that started the project: an earlier approach trained a neural network on **synthetic** blends whose "measured" values were produced by the Refutas formula itself. It reported 0.4 % error, but only because it had learned to copy the formula. That says nothing about real fuels. The rule going forward: **real measurements, whole-system hold-out, comparison against a trivial baseline.**
+The cautionary tale that started the project: an earlier approach trained a neural network on **synthetic** blends whose "measured" values were produced by the Refutas formula itself. It reported a very small error, but only because it had learned to copy the formula. That says nothing about real fuels. The rule going forward: **real measurements, whole-system hold-out, comparison against a trivial baseline.**
 
 ## A6. The idea of the project in one paragraph
 
-Use the physics and chemistry formulas as the backbone (they are tested, they extrapolate, and nothing in them is fitted to the blend data we later test on). Where measured blends show the formula leaves a systematic error that a small model can learn from molecule descriptors (for example, viscosity of two particular molecules mixing a little differently than ideal), add a **learned correction**, but accept it only if it beat the plain formula on locked held-out systems under a rule written down in advance. For every property, compute a **safety margin** from the held-out errors, so a prediction comes with "plus or minus this much, with 90 % confidence, in the dangerous direction". Finally, run inverse design with those margins and report which recipes pass. Be explicit about what is *not* proven.
+Use the physics and chemistry formulas as the backbone (they are tested, they extrapolate, and nothing in them is fitted to the blend data we later test on). Where measured blends show the formula leaves a systematic error that a small model can learn from molecule descriptors (for example, viscosity of two particular molecules mixing a little differently than ideal), add a **learned correction**, but accept it only if it beat the plain formula on locked held-out systems under a rule written down in advance. For every property, compute a **safety margin** from the held-out errors, so a prediction comes with "plus or minus this much, with 90 % confidence, in the dangerous direction". Finally, compare every real-fuel result with a constant predictor, and be explicit about what is *not* proven. Inverse design with those margins is future work.
 
 ## A7. The vocabulary of evidence
 
@@ -113,7 +115,7 @@ Use the physics and chemistry formulas as the backbone (they are tested, they ex
 
 1. Read section 0 (90-second version).
 2. Read A4 and A6 above if the logic is unclear.
-3. Skim section 6 (margins) and section 8 (designs).
+3. Skim section 6 (margins) and the alignment note at the top.
 4. For questions, section 13.
 5. For "where is that number", section 15.
 
@@ -121,22 +123,22 @@ Use the physics and chemistry formulas as the backbone (they are tested, they ex
 
 # 0. The 90-second version (say this first)
 
-1. **Problem.** A fuel is a blend of hundreds of molecules. Specs (Jet A: flash point at least 38 C, freezing point at most -40 C, density 775 to 840 kg/m3, viscosity at most 8 cSt at -20 C) are checked by lab tests. We want to predict these from the *composition* so we can design blends on a computer.
-2. **Approach.** Every property is computed with a classical physics/chemistry rule fed with measured properties of the pure molecules. A small learned correction is added only where it beat the physics on mixtures the model never saw.
+1. **Problem.** A fuel is a blend of hundreds of molecules. Specs (Jet A: flash point at least 38 C, freezing point at most -40 C, density 775 to 840 kg/m3, viscosity at most 8 cSt at -20 C) are checked by lab tests. We want to predict these from the *composition* as an early prescreen before testing.
+2. **Approach.** Every property is computed with a classical physics/chemistry rule fed with measured properties of the pure molecules. A small learned pair correction is added only where its predeclared gate passed (viscosity, density).
 3. **Honesty.** Each model is tested on whole mixture *systems* held out from training, against a "just guess the average" baseline. A model that does not beat the guess is labelled *no skill shown* and is not used to certify.
-4. **Safety margin.** From the held-out errors we compute a one-sided 90 % conformal margin. A blend is "certified" only if it still meets the spec after the margin is applied.
-5. **Result.** Viscosity error 8 % to 3 % with the learned pair correction; flash point within about 2.2 C on 70 real-fuel groups; density within about 0.15 %. Freezing, smoke point and heat of combustion have **no proven skill on real fuels** and we say so. Inverse design finds 3 of 16 blend/spec combinations that pass **under the model only**; nothing was measured in a lab.
+4. **Safety margin.** From the held-out errors we compute a 90 % conformal margin, one-sided for flash (2.207 C) and freezing (13.843 C). A prediction is compared with the limit after the margin is applied.
+5. **Result.** Viscosity on 70 locked lab systems 0.0544 to 0.0311 ln with the pair correction; density on 41 locked systems 1.201 to 0.8389 kg/m3; flash point on 70 real fuels with measured composition 2.196 C against 5.156 C for a constant. Freezing point and cold viscosity have **no skill on real fuels** and we say so. In a post hoc component-disjoint test the margins covered only 0.85 to 0.88 of systems with held-out molecules. No design results are reported.
 6. **Why it is credible.** Many negative results are kept (neural mixture models, GNN activity coefficients, ML sooting, ML cetane): they failed pre-declared tests and we left them in the repository on purpose.
 
 ---
 
 # 1. The problem and the goal
 
-**Goal.** Predict viscosity, density, flash point, freezing point, heat of combustion and smoke point of a hydrocarbon fuel blend (jet / diesel / RP-1 style) from its composition, with calibrated uncertainty, and then run **inverse design**: find a blend of available molecules that meets the specification.
+**Goal.** Predict viscosity, density, flash point and freezing point of a hydrocarbon fuel blend from its composition, with calibrated uncertainty, as an evaluation protocol and prescreen (the manuscript scope). The API also returns heat of combustion and smoke point. **Inverse design** (find a blend that meets the spec) is the long-term aim and an outlook in the manuscript.
 
-**Why a plain neural network is wrong here.** Earlier work (the ChemCon abstract) trained a network on *synthetic* blends whose labels came from the blending rule itself (Refutas). It "achieved 0.4 % error", but only because it learned to copy the rule. That number says nothing about real fuels. The whole of this repository exists to avoid that circularity: **real measured data, physics baselines, whole-system hold-out, and a trivial-baseline comparison.**
+**Why a plain neural network is wrong here.** Earlier work (the ChemCon abstract) trained a network on *synthetic* blends whose labels came from the blending rule itself (Refutas). It "achieved" a very small error, but only because it learned to copy the rule. That number says nothing about real fuels. The whole of this repository exists to avoid that circularity: **real measured data, physics baselines, whole-system hold-out, and a trivial-baseline comparison.**
 
-**What "done" means for each property** (priority order): viscosity, flash point, density (core, certifiable); freezing point (certifiable only for known molecules with verified constants, margin from lab data); smoke point (regression, in range only); heat of combustion (reported, no margin); octane (gasoline research result, not in the API).
+**What "done" means for each property** (priority order): viscosity, flash point, density (core; margins from lab systems; real-fuel skill shown for flash, measured-composition density and viscosity above 263 K); freezing point (lab margin from 12 systems; no real-fuel skill); smoke point (API regression, in range only; not in the manuscript); heat of combustion (reported, no margin; worse than a constant on CRC fuels); octane (gasoline research result, not in the API or the manuscript).
 
 **What the project is *not*.** It is not a replacement for ASTM laboratory testing, it does not model engine performance, and it does not claim any blend is safe to use.
 
@@ -224,9 +226,9 @@ All of this is implemented once, in the **designated scoring route** (`src/fuelb
 
 *Worked example (illustration).* 50 % by mass of a 780 kg/m3 liquid and 50 % of an 880 kg/m3 liquid: 1/rho = 0.5/780 + 0.5/880 = 0.0012093, so rho = 827.0 kg/m3.
 
-Evidence: lab 1.33 kg/m3 MAE (about 0.17 %); real fuels beat the trivial guess. **Reconstructed-composition CRC fuels do not** (14.3 vs 13.2 kg/m3); that is a composition-reconstruction limit, not a density-law failure.
+Evidence: lab 1.334 kg/m3 MAE on 167 development systems, 1.201 on 41 locked; real fuels with measured composition beat the constant in every bin (2.341 to 4.153 against 8.872 to 16.48 kg/m3). **Reconstructed-composition CRC fuels do not** (14.29 vs 13.24 kg/m3, bias -14.21); a likely cause is the reconstruction, not isolated.
 
-**ML option** (`ml/density_pair.py`): `V = sum x_i M_i/rho_i + sum_{i<j} x_i x_j g(d_i,d_j,T)`, `rho = sum x_i M_i / V`. Here V is the molar volume and g is a learned pair term for the excess volume, with d_i the descriptors of molecule i. 1.20 to 0.90 kg/m3 on 41 held-out binary systems, margin +/-4.42. **Fails on ternaries** (3.64 to 3.92), so it is a labelled variant for known binaries only; ideal volume stays the main value.
+**ML option** (`ml/density_pair.py`): `V = sum x_i M_i/rho_i + sum_{i<j} x_i x_j g(d_i,d_j,T)`, `rho = sum x_i M_i / V`. Here V is the molar volume and g is a learned pair term for the excess volume, with d_i the descriptors of molecule i. Untuned pair model: dev 0.9578, locked 0.8972 kg/m3. Nested-tuned model (L1 loss, 296 trees, learning rate 0.03, 11 leaves; gain 0.0501, Holm p = 0.0235): **dev 0.9076, locked 0.8389 kg/m3**, margin **4.5424 kg/m3** (covers 38 of 41 locked, Clopper-Pearson 0.801 to 0.985). Ternary rows (615, 19 systems): 3.644 ideal, 3.902 original, 3.661 tuned, so the learned term is applied to **binaries of known molecules only**. Holding out aromatics or cycloalkanes makes it worse than ideal mixing.
 
 ## 3.2 Viscosity: Refutas, plus learned pair correction
 
@@ -243,19 +245,19 @@ Convert each pure nu_i to VBN_i = 14.534 ln(ln(nu_i+0.8)) + 10.975; average by *
 
 *In plain words.* The physics rule is right on average but misses how particular pairs of molecules interact. For every pair of molecules in the blend, a small model predicts a correction from *descriptions* of the two molecules (not their names). The correction is weighted by x_i x_j, so it vanishes for a pure compound and grows when both are present in quantity. Because only pairs are learned, the same model handles blends of any number of components.
 
-LightGBM on *pair features* (v5 settings below 283.15 K: 400 trees, 15 leaves, learning rate 0.05; from v11c, at 283.15 K and above, a nested-tuned model: L1 loss, 836 trees, 6 leaves, learning rate 0.03; seed 42, deterministic): mean and absolute difference of carbon number, molar mass, ring counts, CH3 count, quaternary carbon count, ln eta, molar volume, the class pair and 1/T. Symmetric in the pair, zero for a pure compound. Trained on 264 binary systems, graded once on 70 locked systems.
+LightGBM on *pair features* (default single-regime model at all temperatures: 400 trees, 15 leaves, learning rate 0.05; exploratory v11c warm variant at 283.15 K and above: L1 loss, 836 trees, 6 leaves, learning rate 0.03; seed 42, deterministic): mean and absolute difference of carbon number, molar mass, ring counts, CH3 count, quaternary carbon count, ln eta, molar volume, the class pair and 1/T. Symmetric in the pair, zero for a pure compound. Trained on 264 binary systems, graded once on 70 locked systems.
 
-Gate results (Refutas to ML, MAE in ln eta, after the v11c warm hybrid): R-MLV-1 dev 0.082 to 0.057; R-MLV-2 locked 0.054 to 0.029; R-MLV-3 ternary+ 0.098 to 0.042 (per-system); R-MLV-4 cold (below 283 K) 0.099 to 0.061 (unchanged). All passed. Before the hybrid: 0.060 and 0.031 on the first two. The hybrid was a post hoc choice (the whole-model nested tuning failed the cold-bin margin guard), so the locked figure is a second look.
+Gate results for the default model (Refutas to ML, macro MAE in ln eta): R-MLV-1 dev 0.0824 to 0.0599 (gain 0.0225, 0.0180 to 0.0269); R-MLV-2 locked 0.0544 to 0.0311 (gain 0.0233, 0.0163 to 0.0302); R-MLV-3 ternary+ 0.0985 to 0.0419 (18 systems); R-MLV-4 below 283 K 0.0994 to 0.0612 (26 systems). All passed. The exploratory warm variant gives dev 0.0572 and locked 0.0290, but its locked gain over the untuned model (0.0021, -0.0002 to 0.0049) includes zero, it was chosen after the cold-bin margin guard failed (whole-model tuning raised the below-263 K margin 0.2875 to 0.3864), and it creates a step at 283.15 K (mean 0.0119 ln, about six times the gain). Base check: with Arrhenius and Kendall-Monroe bases the correction also helps (locked 0.0831 to 0.0389 and 0.0717 to 0.0367); Refutas plus the correction is best.
 
-**Designation rule (user decision):** ML is the main viscosity *inside its domain* (known molecules, 283 K and above for scoring, class pairs with at least 5 training systems). Elsewhere the main value is Refutas with a warning.
+**Designation rule:** ML is the main viscosity *inside its domain* (known molecules, 283 K and above for scoring, class pairs with at least 5 training systems). Elsewhere the main value is Refutas with a warning.
 
-**Honest limit:** on real fuels below 263 K Refutas is *worse than a constant* (MAE 0.53 ln vs 0.25), so no real-fuel cold margin exists (margin = infinity).
+**Honest limit:** on real fuels below 263 K Refutas is *above the constant* (MAE 0.5273 ln vs 0.2534, 65 fuels, bias -0.5045), and the 8 cSt limit at -20 C lies in this bin, so no real-fuel cold margin exists: status no skill shown. Real fuels above 263 K beat the constant (0.0626 vs 0.1222 at 283 K and above; 0.0327 vs 0.1297 at 263 to 283 K).
 
 ## 3.3 Flash point: Le Chatelier + Raoult + Antoine (nothing fitted to blends)
 
 *The physical picture.* A closed container of liquid fuel fills its headspace with vapour. If the vapour/air mixture contains enough fuel (above the lower flammability limit, LFL) a spark ignites it. As the liquid warms, more vapour forms, so there is a temperature at which the vapour just reaches the LFL: the flash point.
 
-1. Pure vapour pressure: `log10 P_i^sat = A_i - B_i/(T + C_i)` (kPa, K), constants anchored to measured vapour pressure in the 0 to 100 C window.
+1. Pure vapour pressure: `log10 P_i^sat = A_i - B_i/(T + C_i)` (kPa, K), constants refitted for the 40 to 100 C window where needed.
 2. Raoult (ideal): the partial pressure of component i above the blend is `x_i P_i^sat(T)`; its mole fraction in the vapour is `y_i = x_i P_i^sat(T)/P_total`, P_total = 101.325 kPa.
 3. Le Chatelier: the vapour is flammable when `H(T) = sum y_i/LFL_i = sum x_i P_i^sat(T)/(P_total LFL_i) = 1`. H rises with T, so solve H(T) = 1 for T with the root finder `brentq` on 150 to 650 K. LFL is corrected to temperature (Zabetakis).
 
@@ -263,11 +265,11 @@ Code: `baselines/flash.py` (`psat_antoine`, `lfl_temperature_correction`, `hazar
 
 **Why this is the fair test:** nothing is fitted to blend flash points, so testing on blends is honest.
 
-Evidence: 70 real-fuel groups MAE 2.20 C (trivial 5.16), bias +0.06 C; AJFTD GCxGC fuels (31) bias -0.15, MAE 3.00, beats trivial; lab mixtures margin 2.207 C (35 systems).
+Evidence: 35 lab groups (150 points) MAE 3.915 C, bias -3.511 C (safe side), one-sided margin 2.207 C (third-largest score, set by a nonane/decane/dodecane ternary). 70 real fuels with measured composition MAE 2.196 C (constant 5.156), bias +0.059 C (AJFTD GCxGC 31 fuels MAE 3.00; CRC AV-33-22 35 fuels MAE 1.20; FuelLib 4 fuels MAE 4.73). CRC 647 reconstructed: 4.035 vs 5.512 (dev 45) and 3.720 vs 5.895 (fold B 12), no margin applied.
 
 Applied flash margin is **2.207 C** (the yaml value 3.699 and the scoreboard `margin90` 3.699 are the superseded pre-Q2 figures).
 
-Limits: the D56 real-fuel check rests on **one** GC fuel (POSF-10325), so no margin; the ideal-mixture assumption fails for some systems (a mesitylene mixture is an excluded outlier, disclosed).
+Limits: the jet-fuel-method (D56) check rests on **one** fuel, so no margin. By class the margin covers 19/19 acyclic-alkane, 11/12 aromatic and 3/4 cycloalkane groups; one 1,4-dimethylcyclohexane + n-dodecane point is over-predicted by 10.60 C (cause not established), so **do not apply the 2.207 C margin to cycloalkane-rich blends**. UNIFAC did not improve on gamma = 1; GH-GNN gamma was worse by 0.70 C.
 
 ## 3.4 Freezing point: Schroeder-van Laar with UNIFAC
 
@@ -275,19 +277,19 @@ Limits: the D56 real-fuel check rests on **one** GC fuel (POSF-10325), so no mar
 
 `1/T_i = 1/T_m,i - R ln(x_i gamma_i)/dH_fus,i`; `T_freeze = max_i T_i`. (R = gas constant.) Main route: gamma from original UNIFAC (`baselines/flash_unifac.py` and the SLE code in `eval/composition_route.py::freezing_C`, `DESIGNATED_FREEZING_MODEL = "svl_unifac"`). Variant: ideal (gamma=1). Melting points / dH_fus come from a *verified* constants table (`data/raw/sle_constants/tm_dhfus_verified.csv`); bicyclohexyl uses dH_fus plus its solid-solid transition (13.94 kJ/mol).
 
-Lab liquidus set (73 points, 12 systems): UNIFAC MAE 3.65 C, bias +2.18, **margin 13.84 C**; ideal 4.19 / +0.88 / 16.98; constant guess 15.63. (v11c corrected a transposed o-/m-xylene eutectic; before it the MAEs were 3.93 and 4.47 with biases +2.47 and +1.17, and the margins did not change.)
+Lab liquidus set (73 points, 12 systems), after the v11c o-/m-xylene correction: UNIFAC MAE **3.648 C**, margin **13.843 C**; ideal 4.187 C, margin 16.975 C. The margins are the largest of 12 scores (k = 12) and are provisional. (Before the correction the MAEs were 3.93 and 4.47; the margins did not change.)
 
-**Real fuels: no skill.** Pooled 50 fuels MAE 8.42 vs constant 6.41; locked 8 fuels 9.31 vs 5.18 (`worse_than_trivial`). Bias is +4 to +6 C (safe side), so the 13.84 margin "covers" 98 % trivially. We use freezing *only* through the lab margin, for known molecules with verified constants.
+**Real fuels: no skill.** UNIFAC on 50 fuels MAE 8.425 vs constant 6.413 (bias +5.878); locked 8 fuels 9.310 vs 5.176 (above the constant). Ideal route 49 fuels 7.986 vs 5.936; CRC reconstructed 5.264 vs 5.016 (dev) and 3.136 vs 3.317 (fold B). The bias is about +5.9 C, so the 13.843 margin covers 0.98 of fuels without skill; coverage is not reported as skill. Likely causes: GCxGC lumping onto one representative molecule, neglected heat-capacity terms and wax formation (not separated).
 
-Known data issue: the o-/m-xylene eutectic composition appears transposed in the ingest script (not fixed; margins unaffected).
+Data note: the o-/m-xylene eutectic composition was transposed in `ingest_calorimetry_primary.py` and is corrected in v11c (checked against the source paper's constants, not its page image).
 
-## 3.5 Smoke point and heat of combustion
+## 3.5 Smoke point and heat of combustion (API only; not in the manuscript except the CRC heat comparison)
 
 Smoke: `SP = 28.84 - 0.324 A - 0.791 D` (fitted on 100 jet fuels; trusted for 8 to 23 vol % aromatics and 19 to 25 mm). A and D are the bulk aromatic and diaromatic volume percentages (a bulk measurement, not a molecule list). 0.90 mm MAE on the 100-fuel set (beats trivial), no skill shown on the broader set (1.68 vs 1.65). YSI route failed gate (median relative error 0.229 vs 0.20).
 
-Heat: group additivity `sum w_i dH_c,i`; reported, **no margin**; worse than trivial on reconstructed CRC fuels.
+Heat: group additivity `sum w_i dH_c,i`; reported, **no margin**; worse than a constant on CRC fuels (0.3757 vs 0.1144 MJ/kg, manuscript).
 
-## 3.6 Octane (research only)
+## 3.6 Octane (research only; outside the manuscript scope)
 
 Blending octane value: `RON = (1-v) RON_base + v BOV` (v volume fraction, BOV the blending octane value of the added stock). Gaussian process / GBM on blendstock descriptors, 65 Co-Optima blends, 18 dev blendstocks + 4 held out: RON 2.29, MON 1.15 (CV). Too few held out to certify; not in the API.
 
@@ -299,16 +301,18 @@ Blending octane value: `RON = (1-v) RON_base + v BOV` (v volume fraction, BOV th
 
 | Model | Base | Held-out result | Status |
 |---|---|---|---|
-| Viscosity pair correction (LightGBM) | Refutas | 0.054 to 0.029 ln (70 systems, v11c warm hybrid; 0.031 before) | **main value in domain** |
-| Density excess volume (LightGBM) | ideal volume | 1.20 to 0.84 kg/m3 (41 systems, v11b tuned; 0.90 before); ternaries about equal to ideal | option (known binaries) |
+| Viscosity pair correction (LightGBM) | Refutas | 0.0544 to 0.0311 ln (70 locked systems, default single-regime model; exploratory warm variant 0.0290) | **main value in domain** |
+| Density excess volume (LightGBM) | ideal volume | 1.201 to 0.8389 kg/m3 (41 locked systems, tuned; 0.8972 untuned); ternary rows 3.661 vs 3.644 ideal | known binaries only |
 | Octane GP | BOV rule | RON 2.29 / MON 1.15 (CV) | research only |
-| Neural mixture encoders (DeepSets, GNN, set transformer) | Refutas / ideal volume | none pass; GNN worse (0.031 to 0.040) | **failed, kept** |
+| Neural mixture encoders (DeepSets, GNN, set transformer) | Refutas / ideal volume | none pass; GNN locked 0.0311 to 0.0396; set transformer locked 0.0320, ternary 0.0439 | **failed, kept** |
 | GH-GNN activity coefficients in flash | ideal Le Chatelier | +0.70 C worse lab, +1.09 C worse real fuels | **failed, kept** |
 | GCxGC real-fuel models | physics + offset | worse in 10 of 12 leave-one-source-out cases | **does not transfer** |
 | ML YSI for smoke | class mean | rel. error 0.229 > 0.20 | **failed** |
 | ML DCN | none | only 31 usable systems (about 40 needed) | **not feasible** |
 | Antoine interpolation, Tm/dH_fus estimators, multicomponent freezing | none | fail declared gates | failed, flagged unused |
-| Pure-compound property models (v7): random forest on RDKit descriptors, D-MPNN | constant | MAE per property in `docs/final_numbers_v7.md` (dev rows, optimistic) | **deployed in `predict_pure`** for 10 pure-compound properties |
+| Pure-compound property models (v7): random forest on RDKit descriptors, D-MPNN | constant | all beat a constant; only flash (RF 11.61 vs D-MPNN 18.09 C), heat of fusion and log viscosity differ after Holm (manuscript Table 8) | **deployed in `predict_pure`** for 10 pure-compound properties |
+| Predicted constants substituted into the blend routes (v8) | measured constants | 90 % upper bound above tolerance for all four (density 11.786 vs 2 kg/m3; viscosity 0.144 vs 0.02 ln; flash 2.074 vs 2 C; freezing 4.808 vs 2 C) | **failed** |
+| Learned freezing residual | UNIFAC SvL | 3.31 vs 6.64 C in LOFO (52 fuels) but 9.30 vs 6.86 C on 12 held-out fuels | **failed** |
 | v7 blend candidates: HANNA gamma, parameter-head Antoine, MolPool, set models | v5 route | none beats v5 with a CI above 0 | **not adopted, kept** |
 
 **Process every model followed:** (1) pass rules committed to git first; (2) development by cross-validation over whole systems; (3) locked systems scored once; (4) bootstrap CI over systems; (5) compare to trivial constant; (6) failed models stay in code and in `docs/v5_negative_results.md`.
@@ -351,25 +355,28 @@ For each held-out system *g* take the **worst dangerous-side error** `s_g = max_
 
 | Property | Dangerous side | Margin | Basis |
 |---|---|---|---|
-| Flash | too high | **2.207 C** | 35 lab systems |
-| Freezing (UNIFAC) | too low | **13.84 C** | 12 lab systems |
-| Freezing (ideal, variant) | too low | 16.98 C | 12 |
-| Density (ideal) | both | +4.59 / -3.25 kg/m3 | 167 |
-| Density (ML, binaries) | both | +/-4.42 kg/m3 | 41 locked |
-| Viscosity ML 283 K and above | both | +/-0.120 ln (about +/-13 %; 0.134 before the v11c hybrid) | 264 |
-| Viscosity ML 263 to 283 K | both | +/-0.608 ln | 16 |
-| Viscosity ML below 263 K | both | +/-0.287 ln | 20 |
-| Viscosity Refutas 283 K and above | both | +/-0.186 ln | 255 |
-| Smoke (jet class mix) | too high | 4.11 mm | 7 source groups |
+| Flash | too high | **2.207 C** | 35 lab groups (third-largest score) |
+| Freezing (UNIFAC) | too low | **13.843 C** | 12 lab systems; provisional |
+| Freezing (ideal, variant) | too low | 16.975 C | 12; provisional |
+| Density (tuned ML, binaries) | both | +/-4.5424 kg/m3 | 167 dev; covers 38/41 locked |
+| Viscosity ML 283.15 K and above (default single-regime) | both | +/-0.1343 ln (Refutas alone 0.1849) | 264 dev |
+| Viscosity warm variant (exploratory) | both | +/-0.1258 nested; 0.1195 deployed | 264 dev; both cover 63/70 locked |
+| Viscosity ML 263 to 283 K | both | +/-0.6084 ln | 16 dev (k = 16); provisional |
+| Viscosity ML below 263 K | both | +/-0.2875 ln | 20 dev (k = 19); provisional |
+| Smoke (jet class mix; API only) | too high | 4.11 mm | 7 source groups |
 | Heat | n/a | none | n/a |
 
 **Worked example.** Jet A needs flash at least 38 C; margin 2.207 means certified only if predicted flash is at least 40.207 C. "Predicted 38.1 C" is *not* certified.
 
-**Reading a ln margin.** A viscosity margin of 0.120 in ln means the true value lies within a factor exp(0.120) = 1.13 either way, about plus or minus 13 %.
+**Reading a ln margin.** A viscosity margin of 0.1195 in ln is a factor of 0.887 to 1.127; 0.2875 is 0.750 to 1.333; 0.6084 is 0.544 to 1.837.
+
+**Split vs cross-conformal.** For the parameter-free flash and freezing routes the margins are group-level split-conformal quantiles. For the learned viscosity and density models they are cross-conformal margins from out-of-fold residuals, whose guarantee is only 1 - 2 alpha, so coverage is checked on locked systems with Clopper-Pearson intervals.
+
+**Component-disjoint test (manuscript, post hoc).** With compounds held out in random folds (334 viscosity and 208 density systems pooled), the corrections still help (viscosity 0.0765 to 0.0577 ln; density 1.307 to 1.042 kg/m3) but coverage falls to 293/334 (0.877) and 183/208 (0.880); 0.85 to 0.88 across partitions. Holding out a whole class gives viscosity coverage 0.72 to 0.82 and makes density worse than ideal mixing without aromatics (-0.291) or cycloalkanes (-0.318 kg/m3). Do not use the corrections for a class absent from training.
 
 **Certified =** (a) a finite margin exists, (b) the blend is `in_domain`, (c) the limit still holds after the margin. Otherwise `meets_at_point_estimate` or `fails`.
 
-**Important:** the freezing and cold-viscosity margins come from mostly **binary** lab systems; applying them to 6-component designs is a transfer, not a validation.
+**Important:** the margins come from mostly **binary** lab systems of known molecules; they are not regulatory safety guarantees, and applying them to multicomponent blends is a transfer, not a validation.
 
 ---
 
@@ -379,7 +386,7 @@ For each held-out system *g* take the **worst dangerous-side error** `s_g = max_
 2. **Hold out whole systems** (GroupKFold on `system_id`; leave-one-source-out for real fuels).
 3. **Pre-declare** every test (README with the pass rule committed *before* the result).
 4. **Beat a trivial guess** (leave-one-group-out constant) or the verdict is `no_skill_shown`.
-5. **Bootstrap over groups** for CIs.
+5. **Bootstrap over groups** for CIs (5000 paired system resamples), with **Holm correction** within each family of hypotheses and a **margin guard** (no temperature-bin margin may grow).
 6. **Keep negative results**; never delete a failed model.
 7. **Descriptive vs gated:** T2 real-fuel cells are *descriptive* (every T2 fuel has been seen), not held-out claims.
 8. **Frozen BASE:** `results/v5/BASE/` is hash-protected by `SHA256SUMS_v5_base.txt`; any change is a visible drift.
@@ -388,27 +395,30 @@ For each held-out system *g* take the **worst dangerous-side error** `s_g = max_
 
 # 8. Inverse design
 
+> **Not a manuscript result.** The manuscript reports no design results; inverse design is an outlook that needs a freezing route with real-fuel skill, cold-viscosity predictions that beat a constant and a distillation model with primary-source limits. The v5 table below is engineering history, and `docs/final_numbers_v11c.md` records unresolved drift between design re-runs and the committed BASE rows.
+
 *Plain words.* Instead of asking "what are the properties of this recipe?", ask "which recipe has the properties I want?" The recipe is a list of fractions, one per available molecule. The set of all valid recipes (fractions at least zero, sum one) is the **simplex**. A search algorithm tries many recipes, calling the same prediction code each time, and keeps the best.
 
 `design/engine_v4.py` searches the simplex with multistart SLSQP-style optimisation (10 starts, seed 42), maximising the minimum slack across constraints (slack = how far inside the limit the margin-adjusted prediction sits), then **re-predicts the result with the same API** and judges limit by limit, so design and prediction cannot disagree. Constraints come from config only (specs and margins). `strict_constraints=True` (default) makes the engine stop with `ModelUnavailable` instead of silently dropping a constraint.
 
 Pools: P0 = 7 pure molecules (n-decane, n-undecane, n-dodecane, butylcyclohexane, trans-decalin, 1,2,4-trimethylbenzene, isooctane); P0x-a (+tetralin, n-tridecane); P0x-b (+hexylbenzene); P0y-b (+bicyclohexyl); P0y (+bicyclohexyl, cis-decalin); P1 to P3 mix real blendstocks (GCxGC Jet A base, HEFA, ATJ, SAK) with pure molecules.
 
-**Result (8 pools x Jet A / Jet A-1 = 16 designs):** certified under the model: P0y Jet A, P0y-b Jet A, P0y-b Jet A-1. All three carry labels `d86_model_dependent`, `freezing_route_dependent`, `overlay_dependent`: they pass on Engler D86 but fail the Rayleigh check; they pass freezing on UNIFAC+13.84 but would exceed the limit on ideal SvL+16.98; they need the bicyclohexyl/cis-decalin registry additions. The certified Jet A-1 has 37.8 wt % dicycloparaffin, above the AJFTD GCxGC maximum (30 %). Minimum slacks (0.003 to 0.013) show the optimiser sitting on the margin boundary, **not robustness**. No design has been measured; a lab test was ruled out (decision 2026-11-14).
+**v5 engine result, not reported in the manuscript (8 pools x Jet A / Jet A-1 = 16 designs):** certified under the model: P0y Jet A, P0y-b Jet A, P0y-b Jet A-1. All three carry labels `d86_model_dependent`, `freezing_route_dependent`, `overlay_dependent`: they pass on Engler D86 but fail the Rayleigh check; they pass freezing on UNIFAC+13.84 but would exceed the limit on ideal SvL+16.98; they need the bicyclohexyl/cis-decalin registry additions. The certified Jet A-1 has 37.8 wt % dicycloparaffin, above the AJFTD GCxGC maximum (30 %). Minimum slacks (0.003 to 0.013) show the optimiser sitting on the margin boundary, **not robustness**. No design has been measured; a lab test was ruled out (decision 2026-11-14).
 
 ---
 
 # 9. Where we are (status, 23 Nov 2026)
 
+* **Manuscript v11c (24 Nov 2026):** `manuscript/manuscript_v11c.tex` is the reference for all paper claims; it reports the single-regime viscosity model as default, the warm hybrid as exploratory, the tuned density model for binaries, a post hoc component-disjoint test (coverage 0.85 to 0.88), and no design results. The methodology PDF and both decks were aligned with it on 28 Nov 2026.
 * **v11, v11b, v11c (23 Nov 2026):** nested tuning adopted for density (labelled variant) and, post hoc, for viscosity at 283.15 K and above (hybrid); the xylene eutectic transposition was corrected; seed averaging, pure-compound ensembles, a tuned random forest and the flash-lock constants gave no adoption. All numbers: `docs/CURRENT_NUMBERS.md`.
 
-* **v8 (23 Nov 2026):** ML-filled pure constants failed the substitution gate for density, viscosity, flash and freezing; real-fuel freezing stays "status: no skill shown"; certified designs stay 3 of 16. See `docs/final_numbers_v8.md`.
+* **v8 (23 Nov 2026):** ML-filled pure constants failed the substitution gate for density, viscosity, flash and freezing; real-fuel freezing stays "status: no skill shown"; the v5 design table (3 of 16 under the model) is unchanged but is not a manuscript result. See `docs/final_numbers_v8.md`.
 * **Pure-compound layer (v7):** `predict_pure` gives the best-evidenced method for ten pure-compound properties (random forest for flash point, cetane, heat of fusion, log viscosity, melting point, YSI; D-MPNN for derived cetane, density, MON, RON). Significant wins: flash point, heat of fusion, log viscosity. The rest are tied or nominal. Errors are dev-row CV and optimistic; no conformal margin. Blend routes are unchanged because no v7 candidate beat v5. `predict_fuel` also returns three uncertified exploratory keys built from the pure models by a linear mole-fraction rule: `dcn_blend_exploratory` (MAE 6.90 vs 21.57 constant, 31 systems), `ron_blend_exploratory` (6.38 vs 13.56, 5 systems only) and `mon_blend_exploratory` (not offered, status: no skill shown; sources disagree). `predict_fuel(..., exploratory=False)` removes them.
-* **Working and evidenced:** physics routes for all properties; viscosity and density ML corrections (lab-gated); conformal margins; 16-design table; frozen, hash-checked scoreboard; API accepting SMILES/InChIKeys.
+* **Working and evidenced:** physics routes for all properties; viscosity and density ML corrections (lab-gated); conformal margins; frozen, hash-checked scoreboard; API accepting SMILES/InChIKeys.
 * **No proven skill on real fuels:** freezing, heat of combustion (reconstructed), pour point, cold viscosity (below 263 K, Refutas), CRC reconstructed density.
 * **Not done / not claimed:** any laboratory validation; diesel validation; multicomponent freezing margin; real-fuel ML density testing; Jet A-1 limits verified against Def Stan 91-091; lab freezing of hexadecane mixtures (Oakley 2017) and smoke of 23 coal/JP-8 fuels (Yang 2006) are in the data but unscored.
 * **Tests:** last full run (23 Nov 2026, after the v11c hybrid): 911 passed, 2 skipped, 1 failed (`test_committed_splits_match_rebuild`, known AJFTD input hash).
-* **Manuscript:** paused by the user; only `manuscript/refs.bib` (with unverified entries) and figures exist in the deliverables folder.
+* **Manuscript:** `manuscript/manuscript_v11c.tex` (18 pages, built PDF beside it), references in `manuscript/references_v11c.bib`.
 
 ---
 
@@ -421,8 +431,11 @@ Pools: P0 = 7 pure molecules (n-decane, n-undecane, n-dodecane, butylcyclohexane
 | One-sided conformal margin | specs are one-sided; direction of the error matters for safety |
 | Margin infinity when n too small | refuse to invent a number the data cannot support |
 | ML viscosity designated in domain | passed all 4 gates; Refutas stays as `refutas_raw` outside the domain |
-| ML density is only a variant | failed the ternary gate |
-| UNIFAC-SvL designated for freezing | smaller margin (13.84 vs 16.98), smaller error, no case it could not compute (declared rule) |
+| Single-regime viscosity model is the default (manuscript) | continuous in T; the warm hybrid's locked gain includes zero and it creates a step at 283.15 K |
+| ML density for known binaries only | tuned model passed nested tuning; row-level ternary check failed for the original model |
+| UNIFAC-SvL designated for freezing | smaller margin (13.843 vs 16.975), smaller error (3.648 vs 4.187), no case it could not compute (declared rule) |
+| o-/m-xylene entry corrected (v11c) | transposed composition; lab MAE changed, margins did not |
+| No design results in the manuscript | freezing and cold viscosity lack real-fuel skill; no lab validation |
 | Flash-registry overlay on by default | enables bicyclohexyl/cis-decalin; `FUELBLEND_FLASH_REGISTRY_ADDITIONS=0` restores old |
 | Engler D86 kept; Rayleigh opt-in | Rayleigh T10 bias +11.6 C failed the adoption rule |
 | Smoke = bulk regression, not YSI | YSI had 0 evaluable fuels / failed gate (user: "pick the less-error one") |
@@ -542,31 +555,31 @@ Worked example output (4-component jet-like blend at 15 C: 45 % n-dodecane, 20 %
 
 # 13. Likely questions from the faculty (and honest answers)
 
-**Why not just train a neural network on lots of blends?** The only abundant "blend" data were synthetic labels from the blending rule; a net learns the rule (0.4 % error) which proves nothing. Real measured blends are few (hundreds of systems), so we use physics for the bulk and ML only for the pair correction.
+**Why not just train a neural network on lots of blends?** The only abundant "blend" data were synthetic labels from the blending rule; a net learns the rule, which proves nothing. Real measured blends are few (hundreds of systems), so we use physics for the bulk and ML only for the pair correction.
 
-**What exactly is learned?** One symmetric pair function g(i,j,T) (LightGBM, 400 trees) added to the Refutas log-viscosity weighted by x_i x_j. Features are descriptors of the two molecules, not the identities.
+**What exactly is learned?** One symmetric pair function g(i,j,T) (LightGBM, 400 trees in the default model) added to the Refutas log-viscosity weighted by x_i x_j. Features are descriptors of the two molecules, not the identities.
 
 **How do you know it is not over-fit?** Whole systems are held out; 70 locked systems were scored once; bootstrap CI over systems excludes zero (gain 0.0233, CI [0.0163, 0.0302]); the model is compared with a constant-offset comparator (0.043) too.
 
-**What does 'certified' mean? Is it safe to fly?** No. It means: finite margin, in domain, and the spec is met after the margin, *under the model*. Nothing was measured; real certification needs ASTM tests.
+**What does 'certified' mean? Is it safe to fly?** No. In the code it means: finite margin, in domain, and the spec is met after the margin, *under the model*. The manuscript avoids the word: the framework is a prescreen, not a qualification engine, and does not replace ASTM D4054.
 
-**Why is freezing 'no skill' but you still use it?** Only through its lab-derived margin, for known molecules; on real fuels it is a safe-side screening estimate. We state that it does not beat a constant.
+**Why is freezing 'no skill' but you still report it?** It is validated only on 12 lab liquidus systems; on real fuels it does not beat a constant (8.425 vs 6.413 C) and over-predicts by about 5.9 C. We report this as an open problem.
 
 **Why did flash get so much better (-21.7 to +0.1 bias)?** The old API path used wrong routing (`api_as_shipped`); re-routing `predict()` onto the BASE route fixed it. The new numbers are descriptive on fuels used to develop the route.
 
-**Why is your margin 2.2 C but the yaml says 3.7?** 3.699 was derived on 31 groups before mesitylene/new systems; 2.207 (35 systems, mesitylene excluded) is applied. Mesitylene is disclosed as an outlier.
+**Why is your margin 2.2 C but the yaml says 3.7?** 3.699 was derived on 31 groups before new systems were added; 2.207 on 35 lab groups is applied and reported in the manuscript.
 
-**Why is the Jet A-1 design above the AJFTD dicyclo range?** The optimiser is free to leave the observed real-fuel range; we flag it (37.8 % vs 30 % max) and do not claim realism.
+**Why are there no designs in the paper?** A design is only as good as its weakest route; freezing and cold viscosity lack real-fuel skill, so the manuscript treats inverse design as an outlook. (The v5 engine's Jet A-1 design also left the AJFTD dicyclo range, 37.8 % vs 30 % max.)
 
-**Why is the ML density only an option?** With the v5 settings it failed the ternary gate (3.92 against 3.64 kg/m3 for the ideal rule). After the v11b tuning (L1 loss, 296 trees) the ternary row-level error is about equal to the ideal rule (3.64), so it remains an option and is not promoted; see `docs/final_numbers_v11.md`.
+**Why is the ML density for binaries only?** The original model failed the row-level ternary check (3.902 against 3.644 kg/m3); the tuned model gives 3.661. Per system the tuned model is better (2.054 vs 2.207), and one system holds 216 of 615 rows, so the exclusion should be revisited with more ternary systems.
 
 **Why Refutas and not something fancier?** It is a standard petroleum-industry rule, it needs only each component's viscosity, it has no fitted parameters of our own, and it scored well against real fuels above 263 K. The ML part is a small correction on top of it.
 
 **What is a conformal margin, in one sentence?** A distribution-free allowance read off the sorted worst errors on held-out systems so that about 90 % of new systems stay inside it in the dangerous direction.
 
-**Where are the weaknesses?** Thin locked sets (3 and 4 cold viscosity systems), single GC fuel for D56, binary-only margins applied to multicomponent blends, no lab validation, reconstructed CRC compositions, Jet A-1 limits from secondary sources.
+**Where are the weaknesses?** The manuscript's eight limitations: binary-only margins (12 freezing systems; 3 and 4 locked cold viscosity systems), one fuel for the jet-fuel flash method, reconstructed CRC compositions, the exploratory warm-viscosity step, no fresh holdout and coverage 0.85 to 0.88 for new molecules, the xylene fix checked against constants only, hydrocarbons only, and 61 unscored flash systems.
 
-**What would you do next?** Obtain lab flash/freezing/viscosity on the three certified blends; collect ternary+ lab data for margins; verify Def Stan 91-091 limits; score the Oakley/Yang sets; test ML density on real fuels.
+**What would you do next?** A freezing route with real-fuel skill; cold-viscosity data below 263 K; ternary and multicomponent systems for margins; verified constants for the 61 unscored flash systems; a comparison on shared splits with related studies; then inverse design with laboratory validation.
 
 **Can you explain a file?** Use section 11: start with `api/predict_route.py` (entry), `eval/composition_route.py` (what is computed), `baselines/flash.py` (145 lines, easiest to explain), `ml/viscosity_pair.py` (173 lines), `uq/conformal.py` (90 lines).
 

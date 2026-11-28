@@ -20,7 +20,7 @@ def test_variant_present_and_designated_unchanged(blend):
     v = r["viscosity_kin_cSt"]
     ml = v["variants"]["ml_pair_residual"]
     assert ml["status"] == "ok" and ml["in_domain"] is True and ml["margin_unit"] == "ln"
-    assert ml["margin"] == pytest.approx(0.11954707, abs=1e-6)
+    assert ml["margin"] == pytest.approx(0.13426357, abs=1e-6)   # single-regime default (pre-hybrid R-MLV-6)
     # designated is the ML value; the Refutas result is kept as variants['refutas_raw']
     from fuelblend.eval.composition_route import refutas_nu_safe
     ctx = pr.get_ctx()
@@ -93,3 +93,15 @@ def test_ml_margin_bin_edges_match_scoring_bins():
     m = pr._ml_visc_margins()
     assert pr._ml_margin_for(263.10) == m["T_lt_263K"] and pr._ml_margin_for(263.15) == m["T_263_283K"]
     assert pr._ml_margin_for(283.10) == m["T_263_283K"] and pr._ml_margin_for(283.15) == m["T_ge_283K"]
+
+
+def test_ml_viscosity_margins_follow_served_model(monkeypatch):
+    """Default single-regime margins come from the pre-hybrid readings; the opt-in hybrid uses the BASE readings."""
+    from fuelblend.ml import viscosity_pair as vp
+    monkeypatch.delenv(vp.WARM_HYBRID_ENV, raising=False)
+    m = pr._ml_visc_margins()
+    assert m["T_ge_283K"] == pytest.approx(0.13426357, abs=1e-6)
+    monkeypatch.setenv(vp.WARM_HYBRID_ENV, "1")
+    h = pr._ml_visc_margins()
+    assert h["T_ge_283K"] == pytest.approx(0.11954707, abs=1e-6)
+    assert h["T_lt_263K"] == m["T_lt_263K"] and h["T_263_283K"] == m["T_263_283K"]
