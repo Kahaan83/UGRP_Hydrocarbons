@@ -25,13 +25,23 @@ def test_order_invariant_and_symmetric():
 
 
 def test_fixture_prediction_pinned():
-    # warm bin (298.15 K): v11c tuned warm model
+    # default single-regime v5 model (manuscript default); values as pinned before the v11c hybrid
+    assert not vp.warm_hybrid_enabled()
+    assert abs(vp.ln_correction(S, [0.3, 0.4, 0.3], 298.15) - (-0.11807490658002913)) < 1e-9
+    assert abs(vp.ln_correction(S[:2], [0.5, 0.5], 298.15) - (-0.09307318764893947)) < 1e-9
+
+
+def test_warm_hybrid_opt_in(monkeypatch):
+    # FUELBLEND_VISC_WARM_HYBRID=1: v11c tuned warm model at and above 283.15 K
+    monkeypatch.setenv(vp.WARM_HYBRID_ENV, "1")
     assert abs(vp.ln_correction(S, [0.3, 0.4, 0.3], 298.15) - (-0.11354700154179026)) < 1e-9
     assert abs(vp.ln_correction(S[:2], [0.5, 0.5], 298.15) - (-0.08783985085020041)) < 1e-9
 
 
-def test_cold_bin_unchanged_by_hybrid():
-    # below 283.15 K the v5 model is used; the value was verified identical to the pre-v11c model (max |dg| = 0 on 3000 random pairs)
+@pytest.mark.parametrize("hybrid", ["0", "1"])
+def test_cold_bin_unchanged_by_hybrid(monkeypatch, hybrid):
+    # below 283.15 K the v5 model is used in both modes (max |dg| = 0 on 3000 random pairs against the pre-v11c model)
+    monkeypatch.setenv(vp.WARM_HYBRID_ENV, hybrid)
     assert abs(vp.ln_correction(S, [0.3, 0.4, 0.3], 253.15) - 0.03257997765578142) < 1e-9
 
 
