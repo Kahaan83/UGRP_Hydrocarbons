@@ -74,15 +74,35 @@ def api_subkind(smiles: str) -> Optional[str]:
     return None
 
 
+CYCLO_POLY_MIN_VISC_PTS = 5      # a representative needs a measured viscosity-temperature slope: exo/endo-THDCPD's endo isomer has one point
+
+
+def _n_pure_visc(ik: str) -> int:
+    """Number of deduplicated pure-compound viscosity measurements for an InChIKey (0 when the file is absent)."""
+    global _VISC_COUNTS
+    if _VISC_COUNTS is None:
+        f = ROOT / "data" / "unified" / "measurements_dedup.csv"
+        _VISC_COUNTS = {}
+        if f.exists():
+            d = pd.read_csv(f, usecols=["property", "kind", "comp_inchikeys"], low_memory=False)
+            d = d[(d["kind"] == "pure") & (d["property"] == "viscosity_dyn_mPas")]
+            for v in d["comp_inchikeys"].astype(str):
+                _VISC_COUNTS[v] = _VISC_COUNTS.get(v, 0) + 1
+    return sum(n for k, n in _VISC_COUNTS.items() if ik in k)
+
+
+_VISC_COUNTS: Optional[dict] = None
+
+
 class SubRepsApi(SubReps):
-    """SubReps plus a CYCLO_POLY bin per carbon number (lowest InChIKey first), same candidate rules as SubReps."""
+    """SubReps plus a CYCLO_POLY bin per carbon number (lowest InChIKey first): usable, valid pure grid, >= CYCLO_POLY_MIN_VISC_PTS viscosity points."""
 
     def __init__(self, reg, provider, vp_lookup, nc=None):
         super().__init__(reg, provider, vp_lookup, nc)
         for i in range(len(self.ik)):
-            if not (reg.usable[i] and provider.valid[i] and vp_lookup(self.smiles[i]) is not None):
+            if not (reg.usable[i] and provider.valid[i]):      # no Antoine requirement: map_for checks own data per property
                 continue
-            if api_subkind(self.smiles[i]) == CYCLO_POLY:
+            if api_subkind(self.smiles[i]) == CYCLO_POLY and _n_pure_visc(self.ik[i]) >= CYCLO_POLY_MIN_VISC_PTS:
                 _, _, n_c, _ = _mol_info(self.smiles[i])
                 self.by.setdefault((CYCLO_POLY, n_c), []).append(i)
         for k in self.by:
