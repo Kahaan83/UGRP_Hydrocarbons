@@ -1186,3 +1186,28 @@ def _attach_indicative(out: dict, fuel_type, T_K: float) -> None:
         if r.get("method") == "refutas_recalibrated":      # the table holds raw-Refutas residuals; do not attach it to a recalibrated value
             continue
         r["indicative_interval"] = _indicative_interval(k, T_K, r["value"])
+
+
+# Named defined-composition propellants.  Weights are mass fractions from the DTIC sample report ADA056024 (JP-9 =
+# 10.3 wt% methylcyclohexane, 68.4 wt% exo-THDCPD (JP-10), 21.2 wt% RJ-5); a patent (US4394528) gives the ranges 10-12 / 65-70 / 20-25 wt%.
+# RJ-5 is a mix of hydrogenated norbornadiene dimers (C14H20) with no single structure in the registry: diamantane (C14H20,
+# in the registry, cyclo_poly) is only a same-formula stand-in, so every JP-9 result carries the proxy warning and is not validated.
+NAMED_BLENDS = {
+    "JP-9": {
+        "composition": [("LPSXSORODABQKT-FIRGSJFUSA-N", 68.4), ("ZICQBHNGXDOVJF-UHFFFAOYSA-N", 21.2), ("UAEPNZWRGJTJPN-UHFFFAOYSA-N", 10.3)],
+        "source": "DTIC ADA056024 (wt%); ranges in US4394528",
+        "warning": "rj5_proxy: RJ-5 (hydrogenated norbornadiene dimers) represented by diamantane (C14H20); no JP-9 measurements in the "
+                   "repo, so the result is unvalidated",
+    },
+}
+
+
+def predict_named_blend(name: str, T_K: float = 298.15, **kw) -> dict:
+    """predict_fuel on a named defined-composition propellant (see NAMED_BLENDS); adds its proxy warning and source."""
+    if name not in NAMED_BLENDS:
+        raise ValueError(f"unknown named blend {name!r}; known: {sorted(NAMED_BLENDS)}")
+    nb = NAMED_BLENDS[name]
+    out = predict_fuel(nb["composition"], T_K=T_K, **kw)
+    out["warnings"] = list(out.get("warnings", [])) + [nb["warning"]]
+    out["named_blend"] = {"name": name, "source": nb["source"]}
+    return out
