@@ -1210,4 +1210,9 @@ def predict_named_blend(name: str, T_K: float = 298.15, **kw) -> dict:
     out = predict_fuel(nb["composition"], T_K=T_K, **kw)
     out["warnings"] = list(out.get("warnings", [])) + [nb["warning"]]
     out["named_blend"] = {"name": name, "source": nb["source"]}
+    fp = out.get("freezing_point_C")
+    if fp and fp.get("coverage", {}).get("sle_missing_mapped_mass", 0.0) > LOW_COVERAGE_MASS:
+        # the proxy has no verified Tm / dHfus, so the solvent-only liquidus is not a freezing point of the real blend
+        _no_value(fp, "proxy_no_sle", f"{fp['coverage']['sle_missing_mapped_mass']:.2f} of the mass is a proxy with no Tm / dHfus")
+        fp["uncertified"] = True
     return out

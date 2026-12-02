@@ -15,3 +15,8 @@ def test_jp9_weights_and_warning():
 def test_unknown_named_blend():
     with pytest.raises(ValueError):
         predict_named_blend("JP-99")
+
+
+def test_jp9_freezing_not_reported_from_proxy():
+    fp = predict_named_blend("JP-9")["freezing_point_C"]
+    assert fp["value"] is None and fp["status"] == "proxy_no_sle"
