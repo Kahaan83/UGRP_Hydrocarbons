@@ -4,6 +4,21 @@ Predict flash point, viscosity, density, freezing point, heat of combustion and 
 composition, with a measured error margin on every number and an honest "no skill" label wherever a model does not beat a constant.
 Full explanation: `docs/GUIDE.md`. Methodology: `Fuel_Blend_Methodology.pdf`. Latest changed values: `docs/CURRENT_NUMBERS.md`. All paper numbers: `docs/RESULTS_FOR_PAPER.md` (generated from `docs/final_numbers_v5.md` blends, `_v7` pure compounds, `_v8`, `_v9`, `_v10`). Current methods: `docs/methodology_v7.md`. Doc index: `docs/README.md`.
 
+<p align="center">
+  <img src="results/v5/final/figures/a_flash_parity_t2.png" alt="Flash point parity plot on 70 real T2 fuels, MAE 2.20 C" width="460" />
+</p>
+<p align="center"><em>Flash point on 70 real fuels: predicted vs measured, with the applied 2.21 °C one-sided margin.</em></p>
+
+<p align="center">
+  <img src="results/v5/final/figures/e_ml_before_after.png" alt="Physics baseline vs learned pair correction for viscosity and density" width="820" />
+</p>
+<p align="center"><em>Learned pair corrections vs physics baselines (viscosity, density): kept only where they pass the pre-declared gate.</em></p>
+
+<p align="center">
+  <img src="results/v5/final/figures/f_design_headroom.png" alt="Inverse design headroom against flash and freezing limits" width="820" />
+</p>
+<p align="center"><em>Inverse-design candidates: headroom against the flash and freezing limits (model-only certification).</em></p>
+
 ## Quick start (Windows, venv python)
 
 ```powershell
