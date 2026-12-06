@@ -1,4 +1,3 @@
-import numpy as np
 from fuelblend.features.rdkit_desc import rdkit_2d
 from rdkit.Chem import Descriptors
 

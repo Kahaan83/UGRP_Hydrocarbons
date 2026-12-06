@@ -1,6 +1,5 @@
 from pathlib import Path
 import pandas as pd
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 EVAL_PATH = ROOT / "results" / "v2" / "improvement" / "freezing_point_coutinho_eval.csv"

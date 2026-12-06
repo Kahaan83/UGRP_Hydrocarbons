@@ -42,7 +42,6 @@ def test_split_no_leak():
     print("ALL HARNESS TESTS PASSED")
 
 def test_locked_no_overlap():
-    import json as _json
     from fuelblend.splits.locked_sets import locked_sets
     from fuelblend.splits.split_generator import split_s1_s2_s3
     df = pd.read_csv("data/unified/measurements_dedup.csv", low_memory=False)

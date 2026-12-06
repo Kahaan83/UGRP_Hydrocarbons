@@ -1,8 +1,6 @@
-import numpy as np
 import pytest
 
 pytest.importorskip("transformers")
-from pathlib import Path
 from fuelblend.thermo import gamma_hanna as G
 
 pytestmark = pytest.mark.skipif(not (G._paths() / "Model/HANNA_Val.pt").exists(), reason="HANNA repo not cloned")

@@ -9,22 +9,10 @@ Verifies:
   - Task E6: Model formulation and uncertainty margin ablation deliverables.
 """
 from pathlib import Path
-import pytest
 import pandas as pd
 import yaml
 
 from fuelblend.design.inverse_design_v2 import (
-    CANDIDATE_REGISTRY,
-    compute_density_15C,
-    compute_viscosity_kin_cSt,
-    compute_flash_point_C,
-    compute_freezing_point_wat_C,
-    compute_heat_of_combustion_MJ_kg,
-    compute_aromatic_content,
-    compute_distillation_d86,
-    compute_dvpe_kpa,
-    compute_dcn,
-    compute_octane,
     evaluate_blend,
 )
 

@@ -2,9 +2,8 @@
 from pathlib import Path
 import numpy as np
 import pandas as pd
-import pytest
 
-from fuelblend.baselines.cetane import blend_dcn_linear, mass_to_volume_fractions, predict_mixture_dcn
+from fuelblend.baselines.cetane import mass_to_volume_fractions
 
 ROOT = Path(__file__).resolve().parents[1]
 RERUN_CSV = ROOT / "results" / "v2" / "A3" / "cetane_basis_rerun.csv"

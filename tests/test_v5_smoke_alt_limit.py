@@ -1,6 +1,5 @@
 """v5 delta_smoke_cert 1.2: D1655 alternative smoke limit (>= 18 mm AND naphthalenes <= 3 vol %), flag use_alt_limits."""
 import json
-import math
 from pathlib import Path
 
 import numpy as np

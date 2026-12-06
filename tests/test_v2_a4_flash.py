@@ -6,13 +6,9 @@ Tests for Task A4: Flash point baseline (Le Chatelier) full evaluation.
 from pathlib import Path
 import numpy as np
 import pandas as pd
-import pytest
 
 from fuelblend.baselines.flash import (
     predict_flash_le_chatelier,
-    psat_antoine,
-    lfl_temperature_correction,
-    check_antoine_validity,
 )
 
 BASE = Path(__file__).resolve().parents[1]

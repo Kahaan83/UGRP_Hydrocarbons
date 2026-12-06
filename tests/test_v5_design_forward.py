@@ -239,7 +239,6 @@ def test_smoke_margin_design_side_domain_gated():
     regression domain AND the real-fuel class-mix range the margin is 4.107069860688682 mm (configs/uncertainty_v5.yaml, replacing the
     7.8 mm lab margin); in the domain but outside the class-mix range it is uncertified (reason class_mix_outside_real_fuel_range, margin
     None); out of the domain (0 vol % aromatics) it stays uncertified with the OutOfDomainWarning reason, as before."""
-    import math
     from fuelblend.design import library_route as LR
     new_margin = 4.107069860688682
     models = LR.build_route_models(["n-decane", "n-dodecane", "isooctane", "butylcyclohexane", "1,2,4-trimethylbenzene"])

@@ -7,7 +7,6 @@ Verifies:
 """
 from pathlib import Path
 import pandas as pd
-import pytest
 
 from fuelblend.data.loaders_pure_v9 import (
     load_vapour_pressure_pure_v9,

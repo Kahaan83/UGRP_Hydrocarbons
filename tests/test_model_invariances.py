@@ -7,7 +7,6 @@ Verifies 5 physical invariance principles:
   4. Basis conversion consistency (mass <-> mole)
   5. Pure-compound limit
 """
-import pytest
 import torch
 import numpy as np
 
