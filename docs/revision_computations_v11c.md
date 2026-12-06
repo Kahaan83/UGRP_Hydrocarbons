@@ -1,6 +1,6 @@
 # Revision computations (post v11c)
 
-No BASE file was changed. Scripts are in `scratch/` (rm03_locked.py, rm03_04.py, rm05_ternary.py, rm07.py); outputs in `results/v11/claim_risk/` (rm03_locked_bootstrap.json, rm04_rowcount.json, rm05_ternary.json, rm07_step.json). Models are refit on dev systems only; locked sets are scored with the final dev fit. Bootstrap: 5000 system-level resamples, seed 42, percentile 95 % intervals.
+No BASE file was changed. Scripts are in `scripts/v11/claim_risk/` (run from the repo root; rm03_locked.py, rm03_04.py, rm05_ternary.py, rm07.py); outputs in `results/v11/claim_risk/` (rm03_locked_bootstrap.json, rm04_rowcount.json, rm05_ternary.json, rm07_step.json). Models are refit on dev systems only; locked sets are scored with the final dev fit. Bootstrap: 5000 system-level resamples, seed 42, percentile 95 % intervals.
 
 ## RM-03 locked paired bootstrap (deployed tuned models)
 Viscosity, 70 locked systems, T >= 283.15 K (macro MAE, ln):
@@ -48,7 +48,7 @@ The tuned pair model beats the ideal rule on ternaries under row-level and macro
 - n-Dodecane Antoine: refit_measured, covers the window, so the AGENTS trap 3 is not the cause. Cause not established.
 - The "61 unscored systems (658 rows)" in the review: dedup holds only 32 binary/multi flash systems, all scored, so this figure was not reproduced.
 
-## RM-12 viscosity mixing-rule benchmark (scratch/rm12_mixing.py; results/v11/claim_risk/rm12_mixing_rules.json)
+## RM-12 viscosity mixing-rule benchmark (scripts/v11/claim_risk/rm12_mixing.py; results/v11/claim_risk/rm12_mixing_rules.json)
 Macro MAE (ln), T >= 283.15 K, untuned pair correction refit on each base's residuals, 5000 paired resamples. Mole-fraction Arrhenius and Kendall-Monroe use the same pure-component ln eta as Refutas.
 | base | dev base | dev +pair | dev gain [CI] | locked base | locked +pair | locked gain [CI] |
 |---|---|---|---|---|---|---|
