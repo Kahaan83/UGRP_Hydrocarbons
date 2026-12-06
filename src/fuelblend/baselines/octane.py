@@ -11,7 +11,7 @@ Baselines supported:
 """
 from __future__ import annotations
 
-from typing import Sequence, Dict, Any
+from typing import Sequence, Dict
 import numpy as np
 
 

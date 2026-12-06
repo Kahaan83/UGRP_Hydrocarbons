@@ -7,7 +7,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 D = ROOT / "results" / "v5" / "BASE" / "delta_cold_viscosity"

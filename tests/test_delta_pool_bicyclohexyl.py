@@ -1,5 +1,4 @@
 """R-BC-1 (results/v5/BASE/delta_pool_bicyclohexyl/README.md): the flash-registry additions overlay (on by default since decision 3, =0 restores the v2 registry)."""
-import os
 
 import pandas as pd
 

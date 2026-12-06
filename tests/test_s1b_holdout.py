@@ -2,7 +2,6 @@
 import importlib.util
 from pathlib import Path
 
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location("s1b", ROOT / "scripts" / "v5" / "eval_lab_thermoml2020_holdout_v5.py")

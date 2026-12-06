@@ -25,13 +25,10 @@ Safety Margins (Task E2):
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
-import pandas as pd
-import yaml
 from scipy.optimize import brentq, minimize
 
 from fuelblend.eval.consistency import PhysicalConsistencyChecker

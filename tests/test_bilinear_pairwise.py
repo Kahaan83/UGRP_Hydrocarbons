@@ -1,6 +1,5 @@
 """Unit tests for Low-Rank Bilinear Pairwise Interactions (T4.2, T4.3)."""
 import torch
-import numpy as np
 
 from fuelblend.mixture.bilinear_pairwise import BilinearPairwiseInteraction, ClassSharedInteraction
 

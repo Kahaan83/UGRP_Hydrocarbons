@@ -14,11 +14,9 @@ Governing Physics:
 """
 from __future__ import annotations
 
-from typing import Dict, Any, Tuple, Sequence
+from typing import Dict, Sequence
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import Ridge
-from sklearn.model_selection import LeaveOneOut
 
 T_TEST_K = 310.95  # 37.8 °C (100 °F) ASTM D5191 test temperature
 

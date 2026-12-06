@@ -18,7 +18,6 @@ Outputs: results/v5/S5/{s5_fuels.csv, s5_predictions.csv, s5_metrics.csv, s5_boo
 from __future__ import annotations
 
 import importlib.util
-import json
 import sys
 from pathlib import Path
 

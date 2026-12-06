@@ -5,7 +5,6 @@ existing key, value or margin changes. Every entry is uncertified (no conformal 
 """
 from __future__ import annotations
 
-import json
 import math
 from functools import lru_cache
 from pathlib import Path

@@ -12,7 +12,7 @@ S3 = ROOT / "results" / "v5" / "S3"
 OUTDIR = ROOT / "results" / "v5" / "BASE"
 
 from fuelblend.eval.composition_route import (  # noqa: E402
-    COVERAGE_MIN, MappedFuel, RouteCtx, build_tmap, kind_bins, map_bins, predict_properties, refutas_nu_safe)
+    COVERAGE_MIN, RouteCtx, build_tmap, kind_bins, map_bins, predict_properties, refutas_nu_safe)
 
 ALL_TARGETS_9T = pd.DataFrame(
     [dict(property="flash_point_C", T_K=np.nan), dict(property="freezing_point_C", T_K=np.nan)]

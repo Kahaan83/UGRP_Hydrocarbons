@@ -6,7 +6,6 @@ later unknown metric keys are ignored.
 from __future__ import annotations
 
 import csv
-import os
 import time
 from pathlib import Path
 

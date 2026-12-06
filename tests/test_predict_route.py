@@ -8,7 +8,6 @@ from rdkit import Chem
 from rdkit.Chem import inchi
 
 from fuelblend.api import predict_route as pr
-from fuelblend.baselines.flash_unifac import _lookup
 from fuelblend.eval.composition_route import kind_bins, map_bins
 
 DECANE = "CCCCCCCCCC"
@@ -314,7 +313,6 @@ def test_predict_wrapper_keys():
 # ====================================================================================================================
 # Task 3: freezing, heat, smoke, aromatics; K1 and F1x variants
 # ====================================================================================================================
-from fuelblend.api import predict_route as _pr3
 from fuelblend.eval import freezing_f1 as ff
 from fuelblend.eval.composition_route import ideal_sle_C, build_tmap, build_tmap_designated
 

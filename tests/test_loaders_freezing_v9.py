@@ -1,8 +1,6 @@
 """Tests for v9 real-fuel freezing loader."""
 from __future__ import annotations
 
-import json
-import pytest
 from fuelblend.data import loaders_freezing_v9 as L
 
 

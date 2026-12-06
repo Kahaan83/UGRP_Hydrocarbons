@@ -28,7 +28,7 @@ from fuelblend.data.reconstruction_r3 import SubReps  # noqa: E402
 from fuelblend.eval.cellkit import frame, make_row, no_eval  # noqa: E402
 from fuelblend.eval.cold_offset import apply_k1, fit_k1  # noqa: E402
 from fuelblend.eval.composition_route import RouteCtx, kind_bins, map_bins, predict_properties  # noqa: E402
-from fuelblend.eval.group_stats import cell_metrics, logo_constant  # noqa: E402
+from fuelblend.eval.group_stats import logo_constant  # noqa: E402
 from fuelblend.mixture.common import CompoundRegistry, PurePropertyProvider  # noqa: E402
 from fuelblend.uq.conformal import coverage  # noqa: E402
 

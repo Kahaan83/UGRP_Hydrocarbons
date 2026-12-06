@@ -2,3 +2,4 @@
 2026-11-21T10:50:11.146325+00:00 v6-freezing holdout scored once (12 groups) by step4_holdout.py
 2026-11-23T11:21:35.743451+00:00 v7-flash-fresh lock scored once (0 systems) by score_fresh_lock.py
 2026-11-23T11:22:36+00:00 v7-flash-fresh correction: previous line is a failed run; 0 rows were predicted or compared (route constants missing for all 658 rows), so no lock information was read
+2026-12-06T06:06:56+00:00 v11-claim-risk reproduction rerun of scripts/v11/claim_risk/rm03_04.py, rm05_ternary.py, rm07.py (moved from scratch/); read committed scored rows only, outputs identical to committed files apart from line endings, nothing tuned

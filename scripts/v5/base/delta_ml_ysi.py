@@ -277,7 +277,7 @@ def reading_fuels(cb, fuel_comp, model, meta, rng):
 # ------------------------------------------------------------------------------------------------ R-MLY-4
 def reading_mixtures(model, meta, rng):
     ds = _load_script("delta_nf_mod", "scripts/v5/base/delta_newdata_freeze_smoke.py")
-    from fuelblend.baselines.sooting import mixture_mw, smoke_point_from_ysi
+    from fuelblend.baselines.sooting import smoke_point_from_ysi
     from fuelblend.data import loaders_smoke_lit as LS
     ctx = ds.get_ctx()
     smi_map = ds.smiles_map()

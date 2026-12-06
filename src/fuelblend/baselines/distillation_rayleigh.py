@@ -31,13 +31,15 @@ def bubble_T_K(x: np.ndarray, A: np.ndarray, B: np.ndarray, C: np.ndarray, P_kPa
         tb = B / (A - math.log10(P_kPa)) - C
         T0 = float(np.dot(x, tb))
     T = T0
+    LB = LN10 * B                                # loop invariant; same operation order as LN10 * B / tc ** 2
     for _ in range(60):
-        lp = LN10 * (A - B / (T + C))
+        tc = T + C
+        lp = LN10 * (A - B / tc)
         m = lp.max()
         e = x * np.exp(lp - m)
         s = e.sum()
         g = math.log(s) + m - lnP
-        dg = float(np.dot(e, LN10 * B / (T + C) ** 2) / s)
+        dg = float(np.dot(e, LB / tc ** 2) / s)
         step = g / dg
         step = max(min(step, 50.0), -50.0)
         T -= step
@@ -67,7 +69,7 @@ def rayleigh_d86(A: Sequence[float], B: Sequence[float], C: Sequence[float], mol
     last = {"T": out["IBP"] + 273.15}
 
     def rhs(N, n):
-        n = np.clip(n, 0.0, None)
+        n = np.maximum(n, 0.0)                   # = np.clip(n, 0.0, None) without clip's dispatch overhead
         s = n.sum()
         x = n / s
         T = bubble_T_K(x, A, B, C, P_kPa, T0=last["T"])

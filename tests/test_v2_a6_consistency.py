@@ -4,11 +4,9 @@ tests/test_v2_a6_consistency.py
 Tests for Task A6: Multi-property correlation audit and automated consistency checker.
 """
 from pathlib import Path
-import numpy as np
 import pandas as pd
-import pytest
 
-from fuelblend.eval.consistency import PhysicalConsistencyChecker, ConsistencyResult
+from fuelblend.eval.consistency import PhysicalConsistencyChecker
 
 BASE = Path(__file__).resolve().parents[1]
 CORR_CSV = BASE / "results" / "v2" / "A6" / "property_correlations.csv"

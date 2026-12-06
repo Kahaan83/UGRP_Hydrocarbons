@@ -2,7 +2,7 @@
 Rule (docs/v11c_predeclaration.md): adopt only if the paired system-bootstrap 95 % interval of the gain is above 0 and the mean gain is at least 1 % of the single-seed MAE."""
 import sys, json
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
-import numpy as np, pandas as pd
+import numpy as np
 from sklearn.model_selection import GroupKFold
 import nested_tune as N
 

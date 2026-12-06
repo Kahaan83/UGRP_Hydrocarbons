@@ -3,7 +3,7 @@ Margin from dev OOF only (GroupKFold on system_id); locked systems scored by the
 Does not write to results/v5/BASE."""
 import sys, json, warnings, importlib.util
 from pathlib import Path
-import numpy as np, pandas as pd
+import numpy as np
 from sklearn.model_selection import GroupKFold
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src")); warnings.simplefilter("ignore")

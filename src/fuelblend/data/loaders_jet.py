@@ -22,7 +22,6 @@ Carbon-number rule (task brief): a class's carbon-number split is
 from __future__ import annotations
 
 import json
-import math
 import re
 from pathlib import Path
 

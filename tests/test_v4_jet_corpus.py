@@ -5,7 +5,6 @@ data/raw/gc_composition/fuel_gc_compositions.csv, data/raw/pour_point/av2718_fue
 data/raw/pour_point/crc647_fuel_properties.csv.  Real-file tests skip when the (gitignored) raw data is absent.
 """
 import json
-import math
 from pathlib import Path
 
 import pandas as pd

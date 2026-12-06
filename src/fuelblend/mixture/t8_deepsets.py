@@ -164,7 +164,8 @@ class MixData:
 def load_split_labels(df, path):
     if "split" in df.columns:
         return df["split"].astype(str).str.upper().to_numpy()
-    j = json.load(open(path))
+    with open(path) as fh:
+        j = json.load(fh)
     if isinstance(j, dict) and isinstance(j.get("splits"), dict):
         j = j["splits"]
     sid = df["system_id"].to_numpy()
@@ -191,7 +192,8 @@ def build_data(root, reg, provider, rt, dev, drop_conflict=True) -> MixData:
     df = pd.read_csv(root / "data/processed/model_table.csv")
     splits_path = root / "splits/s1s2s3.json"
     if "split" not in df.columns and splits_path.exists():
-        j = json.load(open(splits_path))
+        with open(splits_path) as fh:
+            j = json.load(fh)
         split_col = np.full(len(df), "NONE", dtype=object)
         for s_name in ("S1", "S2", "S3"):
             if s_name in j:

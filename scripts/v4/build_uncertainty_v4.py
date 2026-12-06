@@ -459,7 +459,7 @@ def readme():
     L += ["", "## What each family says", ""]
     def g(k): return ENTRIES[k]
     fl, fr = g("flash_point_C.lab_mixtures.ideal"), g("flash_point_C.real_fuels_D93_reconstructed.ideal")
-    L += [f"### Flash point (Task 9)",
+    L += ["### Flash point (Task 9)",
           f"- Lab mixtures (31 systems, ideal Le Chatelier): margin {fmt(fl['value'])} C over {fl['n_groups']} systems; the one large over-prediction (+10.6 C, system 39a914ff0579) sits in the top {fl['n_groups'] - fl['conformal_rank_k'] + 1} of the sorted group scores (the rank k={fl['conformal_rank_k']} excludes the top {fl['n_groups'] - fl['conformal_rank_k']} systems), so it does not set this margin. "
           f"Transfer check on CRC D93 fuels: {fl['transfer_check']['groups_covered']}/{fl['transfer_check']['n_groups']} covered.",
           f"- Real fuels, D93, CRC647 reconstructed compositions, {fr['n_groups']} dev fuels: computed margin {fmt(fr['value'])} C (negative: every fuel is under-predicted, bias {fmt(fr['mean_signed_residual_bias'], 2)} C), applied_margin {fmt(fr.get('applied_margin', 0), 2)} C; "

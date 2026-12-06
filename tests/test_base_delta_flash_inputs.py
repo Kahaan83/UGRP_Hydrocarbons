@@ -1,6 +1,5 @@
 """v5 BASE Task 10: flash input package delta."""
 import hashlib
-import importlib.util
 import subprocess
 import sys
 from pathlib import Path

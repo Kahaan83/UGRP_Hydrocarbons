@@ -54,3 +54,6 @@ manuscript/main.pdf
 
 # manuscript is local only
 manuscript/
+
+# stray LaTeX run output at the repo root
+/texput.log

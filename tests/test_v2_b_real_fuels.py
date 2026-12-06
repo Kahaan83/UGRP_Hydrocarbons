@@ -2,7 +2,6 @@
 from pathlib import Path
 import json
 import pandas as pd
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 REAL_FUELS_DIR = ROOT / "data" / "real_fuels"

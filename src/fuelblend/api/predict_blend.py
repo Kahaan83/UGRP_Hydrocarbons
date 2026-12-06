@@ -53,7 +53,6 @@ from __future__ import annotations
 import json
 import math
 import sys
-import warnings as _warnings
 from pathlib import Path
 from typing import Any
 
@@ -66,7 +65,7 @@ _BASE = Path(__file__).resolve().parents[3]   # fuelblend_data/
 sys.path.insert(0, str(_BASE / "src"))
 
 from fuelblend.features.pure_features import (    # noqa: E402
-    pure_feature_row, FEATURE_NAMES, CLASSES,
+    pure_feature_row,
 )
 from fuelblend.features.mixture_features import extract_mixture_features  # noqa: E402
 
@@ -124,12 +123,10 @@ _margins_cache: dict | None = None
 
 # ── RDKit import (optional; degrades gracefully) ──────────────────────────────
 try:
-    from rdkit import Chem, RDLogger
-    from rdkit.Chem.inchi import MolToInchi
+    from rdkit import RDLogger
     RDLogger.DisableLog("rdApp.*")
-    _RDKIT = True
 except ImportError:
-    _RDKIT = False
+    pass
 
 
 # =============================================================================
@@ -272,78 +269,6 @@ def _load_pure_fits() -> dict:
 # Input resolution: smiles / inchikey → inchikey + compounds.csv lookup
 # =============================================================================
 
-def _smiles_to_inchikey(smiles: str) -> str | None:
-    if not _RDKIT:
-        return None
-    mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
-        return None
-    inchi = MolToInchi(mol)
-    if inchi is None:
-        return None
-    from rdkit.Chem.inchi import InchiToInchiKey
-    return InchiToInchiKey(inchi)
-
-
-def _resolve_components(composition, mole_fractions) -> tuple[list, list, list[str]]:
-    """Returns (inchikeys, w_mass_norm, global_warnings)."""
-    comp_df = _load_compounds()
-    smiles_to_ik = _smiles_to_ik if _smiles_to_ik is not None else {}
-
-    global_warn: list[str] = []
-    inchikeys, fracs = [], []
-
-    for token, frac in composition:
-        token = str(token).strip()
-        # 1. direct inchikey lookup
-        if token in comp_df.index:
-            ik = token
-        # 2. SMILES in compounds.csv
-        elif token in smiles_to_ik:
-            ik = smiles_to_ik[token]
-        # 3. Try RDKit canonicalise
-        else:
-            ik = _smiles_to_inchikey(token) if _RDKIT else None
-            if ik and ik in comp_df.index:
-                pass  # found via inchikey from smiles
-            else:
-                if ik:  # we got an inchikey but it's not in our registry
-                    global_warn.append(f"unknown_compound: {token!r} resolved to {ik} but not in compounds registry; using partial data")
-                else:
-                    global_warn.append(f"unknown_compound: {token!r} could not be resolved; predictions may degrade")
-                    ik = token   # keep as-is; downstream code will handle None lookups
-        inchikeys.append(ik)
-        fracs.append(float(frac))
-
-    # convert mole → mass if requested
-    if mole_fractions is not None:
-        mole_fracs = np.array(mole_fractions, dtype=float)
-        mws = []
-        for ik in inchikeys:
-            mw = float(comp_df.loc[ik, "mw"]) if ik in comp_df.index and pd.notna(comp_df.loc[ik, "mw"]) else 100.0
-            mws.append(mw)
-        mws = np.array(mws, dtype=float)
-        masses = mole_fracs * mws
-        total = masses.sum()
-        if total <= 0:
-            global_warn.append("fraction_conversion_failed: could not convert mole→mass")
-            w_norm = np.ones(len(inchikeys)) / len(inchikeys)
-        else:
-            w_norm = masses / total
-    else:
-        w_arr = np.array(fracs, dtype=float)
-        total = w_arr.sum()
-        if abs(total - 1.0) > 1e-4:
-            global_warn.append(f"fraction_normalized: sum was {total:.6f}")
-        if total > 0:
-            w_norm = w_arr / total
-        else:
-            w_norm = np.ones(len(inchikeys)) / len(inchikeys)
-            global_warn.append("fraction_error: all fractions zero")
-
-    return inchikeys, w_norm.tolist(), global_warn
-
-
 # =============================================================================
 # Pure-GBM ensemble prediction for a single component
 # =============================================================================
@@ -365,15 +290,6 @@ def _pure_gbm_predict(prop: str, ik: str, smiles: str, cls_val: str, T_K: float)
     if not preds:
         return None, None
     return float(np.mean(preds)), float(np.std(preds))
-
-
-def _pred_value(prop: str, raw: float) -> float:
-    """Invert the training transform (matches train_pure_models.py)."""
-    if prop == "viscosity_dyn_mPas":
-        return float(np.exp(raw))
-    if prop == "vapor_pressure_kPa":
-        return float(10.0 ** raw)
-    return float(raw)
 
 
 # =============================================================================
@@ -467,17 +383,6 @@ def _dens_idvol(inchikeys, w_mass, T_K) -> float | None:
     return (1.0 / inv) if inv > 0 else None
 
 
-def _mole_from_mass(inchikeys, w_mass) -> list[float] | None:
-    comp_df = _load_compounds()
-    num = []
-    for ik, wi in zip(inchikeys, w_mass):
-        if ik not in comp_df.index or pd.isna(comp_df.loc[ik, "mw"]):
-            return None
-        num.append(float(wi) / float(comp_df.loc[ik, "mw"]))
-    s = sum(num)
-    return [v / s for v in num] if s > 0 else None
-
-
 # =============================================================================
 # Mixture-residual GBM correction
 # =============================================================================
@@ -550,7 +455,7 @@ def _predict_viscosity(inchikeys, w_mass, x_mole, T_K, use_residual: bool = Fals
     if phys_val is None:
         # Try pure GBMs per component, then log-linear mix
         comp_df = _load_compounds()
-        comp_preds, comp_stds = [], []
+        comp_preds = []
         for ik, wi in zip(inchikeys, w_mass):
             smi = str(comp_df.loc[ik, "smiles"]) if ik in comp_df.index and pd.notna(comp_df.loc[ik, "smiles"]) else ""
             cls_val = str(comp_df.loc[ik, "cls"]) if ik in comp_df.index and pd.notna(comp_df.loc[ik, "cls"]) else "other"
@@ -640,14 +545,6 @@ def _predict_density(inchikeys, w_mass, x_mole, T_K, use_residual: bool = False)
         warns.append("mixture_size_warning: n_comp>5 is outside residual model training range")
 
     return {"value": val, "std": std, "method": method, "warnings": warns}
-
-
-def _predict_flash(inchikeys, w_mass, x_mole, T_K) -> dict:
-    """Flash point on the BASE scoring route (``predict_route``); returns the legacy {value, std, method, warnings}.
-    No fallback: a flash that cannot be computed after substitution is value None / method 'none' with the reason."""
-    from fuelblend.api import predict_route
-    r = predict_route.predict_fuel(list(zip(inchikeys, w_mass)), T_K=T_K)["flash_point_C"]
-    return {"value": r["value"], "std": None, "method": r["method"], "warnings": list(r["warnings"])}
 
 
 # =============================================================================

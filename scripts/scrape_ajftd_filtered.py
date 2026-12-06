@@ -11,13 +11,10 @@ Launches a visible Chromium browser session:
 """
 from __future__ import annotations
 
-import csv
-import json
 import re
 import sys
 import time
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright

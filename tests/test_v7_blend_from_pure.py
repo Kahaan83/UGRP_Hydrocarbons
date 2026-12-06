@@ -1,5 +1,4 @@
 import math
-import numpy as np
 from fuelblend.api.predict_route import predict_fuel
 from fuelblend.api import blend_from_pure as B
 

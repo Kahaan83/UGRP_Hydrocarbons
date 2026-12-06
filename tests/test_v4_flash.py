@@ -1,5 +1,4 @@
 """v4 Task 9: UNIFAC-corrected Le Chatelier flash point (src/fuelblend/baselines/flash_unifac.py)."""
-import warnings
 
 import numpy as np
 import pytest

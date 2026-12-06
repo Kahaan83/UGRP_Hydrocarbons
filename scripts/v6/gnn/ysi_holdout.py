@@ -2,7 +2,7 @@
   python scripts/v6/gnn/ysi_holdout.py --stage lock    write lock.json (no model is fitted)
   python scripts/v6/gnn/ysi_holdout.py --stage score   fit on non-holdout compounds, score the holdout ONCE
 """
-import sys, json, hashlib, math, argparse
+import sys, json, hashlib, argparse
 from pathlib import Path
 import numpy as np, pandas as pd
 from rdkit import Chem
@@ -42,7 +42,6 @@ if args.stage == "lock":
     sys.exit()
 
 # ---------------------------------------------------------------- score (once)
-import torch
 from fuelblend.ml import dmpnn as D, ysi_model as Y
 flag = OUT / "scored.flag"
 assert not flag.exists(), "holdout already scored once"

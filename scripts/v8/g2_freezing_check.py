@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 import numpy as np, pandas as pd
-from fuelblend.uq.conformal import conformal_rank, group_scores, one_sided_margin
+from fuelblend.uq.conformal import group_scores, one_sided_margin
 
 d = pd.read_csv(ROOT / "results/v5/BASE/delta_freeze_t2_unifac/rows.csv")
 d = d[d.unifac_desig.notna() & d.freezing_C.notna() & d.C.notna()].copy()

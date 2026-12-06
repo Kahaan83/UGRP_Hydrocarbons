@@ -1,6 +1,6 @@
 """Task 15: heavy-tail GP and novelty flag for freezing, LOGO (52 dev groups) and leave-one-family-out (4 families). Dev rows only.
   python scripts/v7/freezing/lofo_gp.py [--quick]"""
-import sys, json, warnings
+import sys, warnings
 from pathlib import Path
 import numpy as np, pandas as pd
 

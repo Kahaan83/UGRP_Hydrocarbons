@@ -12,20 +12,6 @@ SEED = 20261030
 LOCK_FRAC = 0.20
 
 
-def select_locked(df):
-    rng = np.random.default_rng(SEED)
-    lock_ids = []
-    # real fuels: stratify by source, 20% of fuel_ids each
-    rf = df[df["kind"] == "real_fuel"]
-    for src in rf["sources"].unique():
-        ids = sorted(rf[rf["sources"] == src]["fuel_id"].astype(str).unique())
-        ids = list(map(str, ids))
-        k = max(1, int(np.ceil(len(ids) * LOCK_FRAC)))
-        lock_ids += [str(x) for x in rng.choice(len(ids), size=k, replace=False)]
-    locked_fuel = sorted(set(ids[i] for i in map(int, [])))  # placeholder replaced below
-    return lock_ids
-
-
 def locked_sets(path=os.environ.get("FUELBLEND_DEDUP_PATH", "data/unified/measurements_dedup.csv"), out_dir="splits"):
     df = pd.read_csv(path, low_memory=False)
     rng = np.random.default_rng(SEED)
@@ -62,7 +48,7 @@ def locked_sets(path=os.environ.get("FUELBLEND_DEDUP_PATH", "data/unified/measur
         "dev_lock": {"real_fuel_ids": sorted(dev_f), "multi_system_ids": sorted(dev_m)},
         "rule": "Locked rows never used for tuning/model selection; access logged in reports/LOCKED_ACCESS.log",
     }
-    with open(os.path.join(out_dir, "locked.json"), "w") as f:
+    with open(os.path.join(out_dir, "locked.json"), "w", newline="\n") as f:   # LF, as .gitattributes pins it
         json.dump(payload, f, indent=1)
     return payload
 

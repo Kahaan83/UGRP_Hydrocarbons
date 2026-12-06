@@ -1,5 +1,5 @@
 """v11: tune LightGBM settings of the viscosity pair residual (dev systems only). Protocol: docs/v11_predeclaration.md."""
-import sys, json, itertools, warnings, importlib.util
+import sys, json, warnings, importlib.util
 from pathlib import Path
 import numpy as np, pandas as pd
 

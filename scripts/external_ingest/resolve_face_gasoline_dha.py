@@ -157,7 +157,7 @@ def main():
     out_csv = STAGING_DIR / "canonical_resolved_face_gasoline.csv"
     res_df.to_csv(out_csv, index=False)
 
-    print(f"\n--- FACE Gasoline Recovery Results ---")
+    print("\n--- FACE Gasoline Recovery Results ---")
     print(f"Total legacy rows processed: {len(legacy)}")
     print(f"Successfully resolved rows: {len(res_df)} (100.0%)")
     print(f"Unresolved / Dead rows remaining: {unresolved_count} (0.0%)")

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import numpy as np
+import pandas as pd
 from rdkit import Chem, RDLogger
 from rdkit.Chem import Descriptors, inchi
 
@@ -57,11 +58,63 @@ class ReadOnlyProvider(PurePropertyProvider):
         return None
 
 
+CYCLO_POLY = "cyclo_poly"     # saturated hydrocarbon with >= 3 rings (JP-10, adamantanes); API-only class, not in SUBKINDS
+
+
+def api_subkind(smiles: str) -> Optional[str]:
+    """``subkind`` plus the API-only CYCLO_POLY class.  The fuel-realism classes (SUBKINDS, is_realistic) are unchanged."""
+    k = subkind(smiles)
+    if k is not None:
+        return k
+    m = Chem.MolFromSmiles(smiles)
+    if m is None or m.GetRingInfo().NumRings() < 3:
+        return None
+    if all(a.GetSymbol() in ("C", "H") for a in m.GetAtoms()) and all(b.GetBondType() == Chem.BondType.SINGLE for b in m.GetBonds()):
+        return CYCLO_POLY
+    return None
+
+
+CYCLO_POLY_MIN_VISC_PTS = 5      # a representative needs a measured viscosity-temperature slope: exo/endo-THDCPD's endo isomer has one point
+
+
+def _n_pure_visc(ik: str) -> int:
+    """Number of deduplicated pure-compound viscosity measurements for an InChIKey (0 when the file is absent)."""
+    global _VISC_COUNTS
+    if _VISC_COUNTS is None:
+        f = ROOT / "data" / "unified" / "measurements_dedup.csv"
+        _VISC_COUNTS = {}
+        if f.exists():
+            d = pd.read_csv(f, usecols=["property", "kind", "comp_inchikeys"], low_memory=False)
+            d = d[(d["kind"] == "pure") & (d["property"] == "viscosity_dyn_mPas")]
+            for v in d["comp_inchikeys"].astype(str):
+                _VISC_COUNTS[v] = _VISC_COUNTS.get(v, 0) + 1
+    return sum(n for k, n in _VISC_COUNTS.items() if ik in k)
+
+
+_VISC_COUNTS: Optional[dict] = None
+
+
+class SubRepsApi(SubReps):
+    """SubReps plus a CYCLO_POLY bin per carbon number (lowest InChIKey first): usable, valid pure grid, >= CYCLO_POLY_MIN_VISC_PTS viscosity points."""
+
+    def __init__(self, reg, provider, vp_lookup, nc=None):
+        super().__init__(reg, provider, vp_lookup, nc)
+        for i in range(len(self.ik)):
+            if not (reg.usable[i] and provider.valid[i]):      # no Antoine requirement: map_for checks own data per property
+                continue
+            if api_subkind(self.smiles[i]) == CYCLO_POLY and _n_pure_visc(self.ik[i]) >= CYCLO_POLY_MIN_VISC_PTS:
+                _, _, n_c, _ = _mol_info(self.smiles[i])
+                self.by.setdefault((CYCLO_POLY, n_c), []).append(i)
+        for k in self.by:
+            self.by[k].sort(key=lambda j: self.ik[j])
+        self.ns[CYCLO_POLY] = sorted(n for (kk, n) in self.by if kk == CYCLO_POLY)
+
+
 @lru_cache(maxsize=1)
 def get_ctx() -> RouteCtx:
     reg = CompoundRegistry(COMPOUNDS_CSV)
     prov = ReadOnlyProvider(reg, GRID_NPZ)
-    reps = SubReps(reg, prov, vp_lookup=lambda s: _lookup(s, None))
+    reps = SubRepsApi(reg, prov, vp_lookup=lambda s: _lookup(s, None))
     ctx = RouteCtx(reg, prov)
     ctx.reps = reps
     return ctx
@@ -128,7 +181,7 @@ def resolve(composition, mole_fractions: Optional[bool] = None) -> list[Componen
     comps = []
     for ik, smi, wt, i in out:
         _, can, nc, hc = _mol_info(smi)
-        comps.append(Component(ik=ik, smiles=smi, w=wt / tot, reg_idx=i, subkind=subkind(smi) if hc else None,
+        comps.append(Component(ik=ik, smiles=smi, w=wt / tot, reg_idx=i, subkind=api_subkind(smi) if hc else None,
                                n_carbon=nc, is_hc=hc))
     return comps
 
@@ -159,7 +212,7 @@ def map_for(comps: list, has_own: Callable[[int], bool], reps) -> PropMap:
             continue
         rep = None
         if c.subkind is not None:
-            rep = reps.get(c.subkind, c.n_carbon, max_gap=99 if c.subkind in NEAREST_ANY else 3)
+            rep = reps.get(c.subkind, c.n_carbon, max_gap=99 if (c.subkind in NEAREST_ANY or c.subkind == CYCLO_POLY) else 3)
             if rep is not None and not has_own(rep):      # a representative must itself carry own data for this property
                 rep = None
         if rep is None:
@@ -192,6 +245,36 @@ def _tmap_freezing() -> dict:
 def _ysi_smiles() -> frozenset:
     from fuelblend.baselines.sooting import ysi_table      # data/processed/v4/sooting/ysi_hc.csv
     return frozenset(ysi_table())
+
+
+# Compounds whose anchored (thermo-ambient) Antoine constants are far off the measured vapour pressure in the flash window,
+# while a refit to measured data (data/unified/compounds.csv, source refit_measured) reaches it.  JP-10: the anchored constants
+# give 0.05 kPa at 335 K against 2.0 kPa measured (40x low), which puts the flash point at 112 C instead of the ~50 C of the fuel.
+# Compound-specific on purpose: a general refit-first rule would change every C10+ registry row and the frozen BASE.
+FLASH_ANTOINE_REFIT = ("LPSXSORODABQKT-FIRGSJFUSA-N",)
+
+
+_REFIT_REG: dict = {}
+
+
+def _flash_reg_refit(reg: pd.DataFrame) -> pd.DataFrame:
+    """Copy of the flash registry with the FLASH_ANTOINE_REFIT rows taken from the measured refit; cached per registry."""
+    hit = _REFIT_REG.get(id(reg))
+    if hit is not None and hit[0] is reg:
+        return hit[1]
+    comp = pd.read_csv(COMPOUNDS_CSV).set_index("inchikey")
+    out = reg.copy()
+    for ik in FLASH_ANTOINE_REFIT:
+        m = out["inchikey"] == ik
+        if not m.any() or ik not in comp.index:
+            continue
+        r = comp.loc[ik]
+        if not all(np.isfinite(r[k]) for k in ("antoine_A", "antoine_B", "antoine_C")):
+            continue
+        for col in ("antoine_A", "antoine_B", "antoine_C", "antoine_Tlo", "antoine_Thi", "antoine_source"):
+            out.loc[m, col] = r[col]
+    _REFIT_REG[id(reg)] = (reg, out)
+    return out
 
 
 @lru_cache(maxsize=1)
@@ -407,7 +490,7 @@ def predict_fuel(composition, T_K: float = 298.15, fuel_type: Optional[str] = No
         def _flash(c):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                d = flash_point_unifac_detail(smi, x, registry=c.flash_reg, use_unifac=False)
+                d = flash_point_unifac_detail(smi, x, registry=_flash_reg_refit(c.flash_reg), use_unifac=False)
             return (d["flash_C"] if d["status"] == "ok" and np.isfinite(d["flash_C"]) else None), d["status"]
 
         val, st = _flash(_overlay_ctx())
@@ -457,7 +540,7 @@ def _d86_margin_files() -> tuple:
     from fuelblend.design import blendstock_v5 as B5
     e = B5.load_d86_margins()
     rp = Path(__file__).resolve().parents[3] / "results" / "v5" / "BASE" / "delta_d86_rayleigh" / "d86_rayleigh_margins.json"
-    r = _json.load(open(rp, encoding="utf-8")) if rp.exists() else {"margins": {q: "inf" for q in D86_QS}}
+    r = _json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {"margins": {q: "inf" for q in D86_QS}}
     return e, r
 
 
@@ -475,6 +558,18 @@ def _d86_block(q: dict, margins: dict, method: str) -> dict:
 
 
 def _add_distillation(out: dict, comps, ctx, P: dict, pf: PropMap) -> None:
+    """Tb and Rayleigh VLE read the Antoine through blendstock_v5._lookup; route that read through the FLASH_ANTOINE_REFIT rows."""
+    from fuelblend.design import blendstock_v5 as B5
+    orig = B5._lookup
+    reg = _flash_reg_refit(ctx.flash_reg)
+    B5._lookup = lambda smi, registry=None: orig(smi, reg if registry is None else registry)
+    try:
+        _add_distillation_core(out, comps, ctx, P, pf)
+    finally:
+        B5._lookup = orig
+
+
+def _add_distillation_core(out: dict, comps, ctx, P: dict, pf: PropMap) -> None:
     """D86 T10/T50/T90/FBP (C) and the slopes.  Uses the flash-registry Antoine (Tb / vapour pressure) and pure-grid rho at 288.15 K.
     Margins: WS7 R-W7-2 (Engler, measured-GCxGC real fuels) and delta_d86_rayleigh R-DR-2 (Rayleigh); neither is in
     configs/uncertainty_v5.yaml (adoption is a user decision), so in_domain is reported but the property is labelled not adopted."""
@@ -500,6 +595,16 @@ def _add_distillation(out: dict, comps, ctx, P: dict, pf: PropMap) -> None:
         return
     w = pf.w / pf.w.sum()
     vol = w / rho
+    if pf.idx.size == 1:        # pure compound: isothermal boiling at Tb; the Engler offsets (fit on fuels) make a non-monotone curve
+        tb = float(tbs[0])
+        q1 = {k: tb for k in ("T10", "T50", "T90", "FBP")}
+        q1.update(T50_T10=0.0, T90_T10=0.0)
+        res.update(_d86_block(q1, {}, "single_component_tb"), status="ok", in_domain=False, monotone=True, tbp_spread_C=0.0)
+        res["warnings"].append("pure_compound: D86 = Tb at every point (isothermal); no certified margin, the D86 margins were "
+                               "validated on multicomponent real fuels only")
+        if pf.substituted_mass > 0:
+            res["warnings"].append(f"substituted_mass {pf.substituted_mass:.3f}: a representative stands in for the compound")
+        return
     qe = B5.d86_quantities(tbs, vol / vol.sum())
     e, r = _d86_margin_files()
     res.update(_d86_block(qe, e["margins"], "engler_tbp_offsets"), status="ok")
@@ -743,9 +848,14 @@ def freezing_margin_key() -> str:
     return CR.FREEZING_MODELS[CR.designated_freezing_model()]
 
 
+# Verified-table rows from a secondary source only (JP-10: Tm / dHfus from a catalogue abstract, conflicting with patent values):
+# the value is returned but the lab-liquidus margin, which was validated on other systems, is not applied.
+FREEZING_MARGIN_EXCLUDE = frozenset({"LPSXSORODABQKT-FIRGSJFUSA-N"})
+
+
 def _freezing_margin_eligible(prop: dict, iks: list, tmap: dict, composition_kind: str) -> bool:
     cov = prop["coverage"]
-    return not (prop.get("value") is None or composition_kind != "known" or cov["substituted_mass"] > 1e-12 or cov["unmapped_mass"] > 1e-12
+    return not (prop.get("value") is None or FREEZING_MARGIN_EXCLUDE.intersection(iks) or composition_kind != "known" or cov["substituted_mass"] > 1e-12 or cov["unmapped_mass"] > 1e-12
                 or not all((tmap.get(ik) or {}).get("source") == VERIFIED_SOURCE for ik in iks))
 
 
@@ -1076,3 +1186,33 @@ def _attach_indicative(out: dict, fuel_type, T_K: float) -> None:
         if r.get("method") == "refutas_recalibrated":      # the table holds raw-Refutas residuals; do not attach it to a recalibrated value
             continue
         r["indicative_interval"] = _indicative_interval(k, T_K, r["value"])
+
+
+# Named defined-composition propellants.  Weights are mass fractions from the DTIC sample report ADA056024 (JP-9 =
+# 10.3 wt% methylcyclohexane, 68.4 wt% exo-THDCPD (JP-10), 21.2 wt% RJ-5); a patent (US4394528) gives the ranges 10-12 / 65-70 / 20-25 wt%.
+# RJ-5 is a mix of hydrogenated norbornadiene dimers (C14H20) with no single structure in the registry: diamantane (C14H20,
+# in the registry, cyclo_poly) is only a same-formula stand-in, so every JP-9 result carries the proxy warning and is not validated.
+NAMED_BLENDS = {
+    "JP-9": {
+        "composition": [("LPSXSORODABQKT-FIRGSJFUSA-N", 68.4), ("ZICQBHNGXDOVJF-UHFFFAOYSA-N", 21.2), ("UAEPNZWRGJTJPN-UHFFFAOYSA-N", 10.3)],
+        "source": "DTIC ADA056024 (wt%); ranges in US4394528",
+        "warning": "rj5_proxy: RJ-5 (hydrogenated norbornadiene dimers) represented by diamantane (C14H20); no JP-9 measurements in the "
+                   "repo, so the result is unvalidated",
+    },
+}
+
+
+def predict_named_blend(name: str, T_K: float = 298.15, **kw) -> dict:
+    """predict_fuel on a named defined-composition propellant (see NAMED_BLENDS); adds its proxy warning and source."""
+    if name not in NAMED_BLENDS:
+        raise ValueError(f"unknown named blend {name!r}; known: {sorted(NAMED_BLENDS)}")
+    nb = NAMED_BLENDS[name]
+    out = predict_fuel(nb["composition"], T_K=T_K, **kw)
+    out["warnings"] = list(out.get("warnings", [])) + [nb["warning"]]
+    out["named_blend"] = {"name": name, "source": nb["source"]}
+    fp = out.get("freezing_point_C")
+    if fp and fp.get("coverage", {}).get("sle_missing_mapped_mass", 0.0) > LOW_COVERAGE_MASS:
+        # the proxy has no verified Tm / dHfus, so the solvent-only liquidus is not a freezing point of the real blend
+        _no_value(fp, "proxy_no_sle", f"{fp['coverage']['sle_missing_mapped_mass']:.2f} of the mass is a proxy with no Tm / dHfus")
+        fp["uncertified"] = True
+    return out
