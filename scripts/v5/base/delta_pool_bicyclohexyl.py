@@ -128,7 +128,6 @@ def cmd_checks():
     _env()
     from fuelblend.design import blendstock_v5 as B
     from fuelblend.eval.composition_route import build_tmap_verified
-    from fuelblend.design import engine_v4 as E
     from fuelblend.baselines.distillation_rayleigh import rayleigh_quantities  # noqa: F401
     rm = json.load(open(ROOT / "results" / "v5" / "BASE" / "delta_d86_rayleigh" / "d86_rayleigh_margins.json", encoding="utf-8"))["margins"]
     reg, prov, _ = B._reg_prov_reps()

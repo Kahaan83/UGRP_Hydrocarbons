@@ -50,7 +50,7 @@ def main() -> None:
               f"{int(face.components.map(ethanol_unknown).sum())} "
               "`TPRF 4+N` rows whose Ethanol cell is present but share unknown: Ethanol kept as a component "
               "(frac=None, basis=unresolved) and in unresolved_members.",
-              f"* FACE rows whose hydrocarbon fractions are known: 0 (the CSVs contain component NAMES only, "
+              "* FACE rows whose hydrocarbon fractions are known: 0 (the CSVs contain component NAMES only, "
               "no fractions; see the loader docstring).",
               f"* FACE rows on a FACE A-J base lump: {int(face.base_fuel.str.startswith('FACE_').sum())}.",
               f"* bRON rows: {len(bron)} from {bron.blend_id.str.split(':').str[1].nunique()} blendstocks; "

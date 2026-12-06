@@ -6,7 +6,6 @@ data/raw/pour_point/crc647_hydrocarbon_types_g1.csv), D86 (mean of tests 1 and 2
 from __future__ import annotations
 
 import importlib.util
-import json
 import logging
 import re
 import sys
@@ -22,7 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from fuelblend.baselines.flash_unifac import _lookup  # noqa: E402
 from fuelblend.data.reconstruction_r2 import nominal_sat_split_detail  # noqa: E402
-from fuelblend.data.reconstruction_r3 import (ARO_TYPES, SAT_TYPES, SUBKINDS, UNEXPLAINED, SubReps,  # noqa: E402
+from fuelblend.data.reconstruction_r3 import (SAT_TYPES, SUBKINDS, SubReps,  # noqa: E402
                                               n_share_prior, reconstruct_r3, subkind)
 from fuelblend.mixture.common import CompoundRegistry, PurePropertyProvider  # noqa: E402
 
@@ -188,7 +187,7 @@ def main(argv=None):
     md += ["", f"G.1 total aromatics minus the aromatics r2 used (D1319, else D6379), over the fuels: mean "
            f"{d_aro.mean():+.2f} vol%, min {d_aro.min():+.2f}, max {d_aro.max():+.2f}.", "",
            "## Assumptions and known gaps", "",
-           f"- vol% to mass uses the class densities 0.87 (aromatic) / 0.78 (olefin) / 0.79 (saturate) g/cm3, the same as r2.",
+           "- vol% to mass uses the class densities 0.87 (aromatic) / 0.78 (olefin) / 0.79 (saturate) g/cm3, the same as r2.",
            "- D2425 type shares are treated as mass shares inside each HPLC fraction (saturates, aromatics); the table prints "
            "no unit for them.",
            "- Cells below the detection limit (printed with '<') are set to 0.",

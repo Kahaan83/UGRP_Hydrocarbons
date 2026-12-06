@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import math
 import sys
 import warnings
 from pathlib import Path
@@ -30,7 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(HERE))
 from fuelblend.baselines.flash import predict_flash_le_chatelier  # noqa: E402
 from fuelblend.baselines.flash_unifac import _prepare  # noqa: E402
-from fuelblend.uq.conformal import conformal_rank, group_scores, one_sided_margin  # noqa: E402
+from fuelblend.uq.conformal import conformal_rank  # noqa: E402
 import wilson as W  # noqa: E402
 
 OUT = ROOT / "results" / "v5" / "BASE" / "delta_ws5_ghgnn"

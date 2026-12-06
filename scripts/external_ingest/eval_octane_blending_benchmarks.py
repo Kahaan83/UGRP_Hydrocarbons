@@ -22,7 +22,7 @@ import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.model_selection import GroupKFold
 
-from _common import OUT_DIR, STAGING_DIR, mol_info
+from _common import OUT_DIR, mol_info
 from kaust_registry import COMPONENTS, densities, load_tables, pure_props
 
 NAMES = list(COMPONENTS)

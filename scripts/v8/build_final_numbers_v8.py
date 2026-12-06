@@ -1,5 +1,4 @@
 """Generate docs/final_numbers_v8.md from committed v8 CSVs only."""
-import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 import pandas as pd

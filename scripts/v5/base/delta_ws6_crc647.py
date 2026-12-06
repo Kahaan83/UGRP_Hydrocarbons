@@ -5,7 +5,6 @@ Cells: flash (v4 F ideal_C), ln viscosity at -20 and -40 C (raw Refutas from v4 
 """
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 

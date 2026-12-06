@@ -15,7 +15,6 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from fuelblend.v7.guard import LOCKS, assert_dev_only, canon, locked_ids  # noqa: E402
-from fuelblend.v9.lock import is_v9_locked  # noqa: E402
 
 FLOOR = 8
 

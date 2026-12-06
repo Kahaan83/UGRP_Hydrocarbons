@@ -1,7 +1,7 @@
 """Task 13 adapter: freezing_step3 monotone LightGBM residual on the isomer-tile base (v6 Track A step 3), leave-one-group-out on the 52 dev rows.
 Gate = the v6 `dev_oof_predictions.csv` column and `dev_logo_summary.csv` MAE; those files store 4 decimals, so the gate tolerance is 1e-4 absolute
 per row and 5e-5 on the MAE (the file precision), not 1e-6 relative."""
-import sys, json
+import sys
 sys.path.insert(0, "src"); sys.path.insert(0, "scripts/v6/freezing")
 from pathlib import Path
 import numpy as np, pandas as pd

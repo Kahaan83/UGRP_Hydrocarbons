@@ -1,5 +1,5 @@
 """Shared v7 helpers for Task 13 (CPU tree models): nested Optuna LightGBM with curve logging, and file-hash guards."""
-import sys, hashlib, os
+import sys, hashlib
 sys.path.insert(0, "src")
 from pathlib import Path
 import numpy as np

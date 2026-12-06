@@ -2,7 +2,7 @@
 3 of 5 Track B outer folds) and save the weights. Pretraining on all pure labels is fair for the mixture task: the baselines
 also receive measured pure values, and no mixture label enters the pool (pool = pure rows only, see results/v6/gnn/README.md).
 The encoder is frozen afterwards (embeddings only)."""
-import sys, json, time
+import sys, time
 sys.path.insert(0, "src")
 from pathlib import Path
 import numpy as np, pandas as pd, torch

@@ -1,9 +1,9 @@
 """v7 Task 7: in-house D-MPNN vs Chemprop 2 on flash_C and ysi (GPU venv). TensorBoard logs go to C:/fuelblend-gpu/runs (scripts/v7/monitor.ps1)."""
-import sys, json, time, tempfile, warnings, logging
+import sys, time, tempfile, warnings, logging
 warnings.filterwarnings("ignore"); logging.getLogger("lightning.pytorch").setLevel(logging.ERROR)
 sys.path.insert(0, "src")
 from pathlib import Path
-import numpy as np, pandas as pd, torch
+import numpy as np, pandas as pd
 import lightning.pytorch as pl
 from lightning.pytorch.callbacks import EarlyStopping, ModelCheckpoint
 from lightning.pytorch.loggers import TensorBoardLogger

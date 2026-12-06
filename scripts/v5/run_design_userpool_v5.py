@@ -16,7 +16,6 @@ Outputs in --out: designs.csv, constraints.csv, forward_check.csv, runtime.txt (
 from __future__ import annotations
 
 import argparse
-import copy
 import importlib.util
 import json
 import sys
@@ -24,7 +23,6 @@ import tempfile
 import time
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import yaml
 

@@ -24,7 +24,6 @@ sys.path.insert(0, str(ROOT / "src"))
 warnings.simplefilter("ignore")
 
 from fuelblend.design import blendstock_v5 as B  # noqa: E402
-from fuelblend.design import engine_v4 as E  # noqa: E402
 
 D = B.DELTA
 V5 = ROOT / "data" / "real_fuels" / "v5"

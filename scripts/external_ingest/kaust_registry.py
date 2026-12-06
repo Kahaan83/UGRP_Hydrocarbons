@@ -10,7 +10,7 @@ import json
 
 import pandas as pd
 
-from _common import STAGING_DIR, UNIFIED_MEAS, REPO, mol_info
+from _common import STAGING_DIR, UNIFIED_MEAS, mol_info
 
 # Table 3 serial number -> SMILES (128 entries).
 TABLE3_SMILES = {

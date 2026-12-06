@@ -1,6 +1,6 @@
 """v7 Task 10: Track B D-MPNN retrain with nested Optuna on the GPU. See PREDECLARATION.md.
 Usage: FUELBLEND_DEVICE=cuda python scripts/v7/track_b/retrain.py [--quick]"""
-import sys, json, time, os, warnings
+import sys, time, os, warnings
 warnings.filterwarnings("ignore")
 sys.path.insert(0, "src")
 from pathlib import Path

@@ -1,7 +1,7 @@
 """v11c: nested tuning of the random forest used for the pure-compound models (docs/v11c_predeclaration.md).
 Same outer scaffold folds and inner group hold-out as v7 descriptor_gbm.py; 20 Optuna trials over max_features, min_samples_leaf, max_depth.
 Compared with the saved v7 RF out-of-fold predictions; Holm over 10 properties; adopt if gain CI above 0 and Holm p < 0.05."""
-import sys, json
+import sys
 sys.path.insert(0, "src")
 from pathlib import Path
 import numpy as np, pandas as pd, optuna

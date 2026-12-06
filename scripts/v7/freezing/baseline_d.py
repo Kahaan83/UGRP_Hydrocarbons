@@ -2,7 +2,7 @@
 ln x_i = -(dHfus_i / R)(1/T - 1/Tm_i), i.e. 1/T_i = 1/Tm_i - R ln x_i / dHfus_i. Constants are the designated ones used by baseline (b) of v6.
 Dev rows only (the 52 dev entities of results/v6/freezing/features_preds.csv); no fitting, so LOGO and in-sample coincide.
   python scripts/v7/freezing/baseline_d.py"""
-import sys, json
+import sys
 from pathlib import Path
 import numpy as np, pandas as pd
 

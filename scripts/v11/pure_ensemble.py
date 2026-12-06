@@ -1,7 +1,6 @@
 """v11c: does averaging the deployed pure-compound models (RF, LightGBM, D-MPNN) beat the deployed single model? Uses saved scaffold-CV OOF predictions.
 Predeclared rule (docs/v11c_predeclaration.md): adopt an ensemble for a property only if the paired scaffold-group bootstrap interval of the MAE gain
 (deployed minus ensemble) is above 0 and the Holm-adjusted one-sided p over the 10 properties is below 0.05.  Nothing is refit."""
-import json
 from pathlib import Path
 import numpy as np, pandas as pd
 ROOT = Path(__file__).resolve().parents[2]

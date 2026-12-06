@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import os
 import pickle
 import sys
 import time
@@ -33,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from fuelblend.mixture.set_encoder_v4 import assert_no_locked, dev_group_folds, make_encoder  # noqa: E402
-from fuelblend.mixture.structured_residual import StructuredResidual, group_kfold, select_by_inner_cv  # noqa: E402
+from fuelblend.mixture.structured_residual import StructuredResidual, select_by_inner_cv  # noqa: E402
 from fuelblend.uq.conformal import conformal_rank, coverage, two_sided_margin, one_sided_margin  # noqa: E402
 
 SEED = 20261110

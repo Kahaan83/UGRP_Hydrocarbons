@@ -1,5 +1,4 @@
 """R-SC-3 table builder: reads designs/<run>/{designs,constraints}.csv of delta_smoke_cert, writes r_sc_3.csv."""
-import json
 import sys
 from pathlib import Path
 
@@ -12,7 +11,6 @@ RUNS = ["v5pool", "guard4_v5pool", "ext_n30", "ext_n8", "poolA_toluene_isooctane
 
 
 def main():
-    from fuelblend.baselines.sooting import smoke_point_from_bulk
     rows = []
     for run in RUNS:
         d = pd.read_csv(D / "designs" / run / "designs.csv")
