@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 CACHE = ROOT / "data/cache/pure_models"
 RF_TREES, RF_SEED = 500, 0
 _MODELS: dict = {}          # in-process cache of loaded models, keyed by file path
+_DMPNN_PRED: dict = {}      # D-MPNN ensemble mean (normalised, all tasks) keyed by the SMILES tuple
 
 
 def _rf_path(prop: str) -> Path:
@@ -65,7 +66,9 @@ def _predict_dmpnn(prop: str, smiles: list) -> np.ndarray:
     if not p.exists() or not meta.exists():
         raise FileNotFoundError("D-MPNN weights missing; run scripts/v7/final/fit_pure_models.py "
                                 "(GPU venv, FUELBLEND_DEVICE=cuda)")
-    m = json.loads(meta.read_text())
+    if str(meta) not in _MODELS:
+        _MODELS[str(meta)] = json.loads(meta.read_text())
+    m = _MODELS[str(meta)]
     if str(p) not in _MODELS:
         nets = []
         for sd in torch.load(p, map_location=D.DEVICE):
@@ -76,7 +79,14 @@ def _predict_dmpnn(prop: str, smiles: list) -> np.ndarray:
         _MODELS[str(p)] = nets
     nets = _MODELS[str(p)]
     j = m["tasks"].index(prop)
-    pred, _ = D.predict(nets, [D.featurize(s) for s in smiles])
+    # one multi-task forward pass serves every property of the same SMILES list (exploratory_props asks per property)
+    key = tuple(smiles)
+    pred = _DMPNN_PRED.get(key)
+    if pred is None:
+        pred, _ = D.predict(nets, [D.featurize(s) for s in smiles])
+        if len(_DMPNN_PRED) >= 256:
+            _DMPNN_PRED.clear()
+        _DMPNN_PRED[key] = pred
     return pred[:, j] * m["sd"][j] + m["mu"][j]
 
 
