@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from typing import Any, Dict, List
-import numpy as np
+from typing import Any, Dict
 import pandas as pd
 
 # Canonical properties supported across all fuel families and consistency checks

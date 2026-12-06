@@ -540,7 +540,7 @@ def _d86_margin_files() -> tuple:
     from fuelblend.design import blendstock_v5 as B5
     e = B5.load_d86_margins()
     rp = Path(__file__).resolve().parents[3] / "results" / "v5" / "BASE" / "delta_d86_rayleigh" / "d86_rayleigh_margins.json"
-    r = _json.load(open(rp, encoding="utf-8")) if rp.exists() else {"margins": {q: "inf" for q in D86_QS}}
+    r = _json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {"margins": {q: "inf" for q in D86_QS}}
     return e, r
 
 

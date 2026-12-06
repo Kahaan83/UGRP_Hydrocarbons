@@ -7,13 +7,10 @@ from ThermoML, Cox equation (Růžička & Majer), and DIPPR/Yaws (thermo library
 """
 from __future__ import annotations
 
-import math
 from pathlib import Path
-from typing import Sequence
 import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
-from rdkit import Chem
 from thermo import Chemical
 
 ROOT = Path(__file__).resolve().parents[3]

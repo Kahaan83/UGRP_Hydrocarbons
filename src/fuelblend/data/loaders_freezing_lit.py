@@ -59,7 +59,7 @@ def _slug(s: str) -> str:
 
 
 def _resolve(r: pd.Series) -> pd.Series:
-    comps, smis, fr = json.loads(r["components"]), json.loads(r["smiles"]), json.loads(r["fractions"])
+    smis, fr = json.loads(r["smiles"]), json.loads(r["fractions"])
     if smis:
         iks = [_inchikey(s) for s in smis]
         order = sorted(range(len(iks)), key=lambda i: iks[i])

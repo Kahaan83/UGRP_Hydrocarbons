@@ -23,7 +23,8 @@ def split_s1_s2_s3(df, seed=SEED, hold_frac=0.1, exclude_locked=True):
     if exclude_locked:
         lk_path = os.path.join("splits", "locked.json")
         if os.path.exists(lk_path):
-            lk = json.load(open(lk_path))
+            with open(lk_path) as fh:
+                lk = json.load(fh)
             locked_multi = set(lk["multi_system_ids_locked"])
             locked_fuel = set(lk["real_fuel_ids_locked"])
         else:

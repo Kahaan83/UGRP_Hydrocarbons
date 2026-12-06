@@ -12,7 +12,7 @@ is the maximum precipitation temperature across all precipitating solutes:
 """
 from __future__ import annotations
 
-from typing import Sequence, Dict, Any
+from typing import Sequence
 import numpy as np
 
 R_GAS = 8.314462618  # J / (mol * K)

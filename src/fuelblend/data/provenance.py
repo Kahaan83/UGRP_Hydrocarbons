@@ -1019,7 +1019,6 @@ def _classify_compositions(ctx: _Ctx) -> list[dict]:
             cls, evid = _classify_one_fraction(ctx, fid, row, ik, o, val, g, rec, crecs,
                                                inv_rec, raw_comp, gc, inv_by_id.get(fid))
             if sid in identical and cls not in ("raw_file", "target_derived_composition"):
-                others = [m for m in identical[sid] if m != sid]
                 cls = "placeholder_constant"
                 evid = (f"data: identical fraction vector across {len(identical[sid])} systems "
                         f"({', '.join(sorted(identical[sid]))}) | " + evid)
@@ -1093,7 +1092,6 @@ def _classify_one_fraction(ctx, fid, row, ik, o, val, g, rec, crecs, inv_rec, ra
     if gc is not None and not lumped:
         path, gdf = gc
         pct = pd.to_numeric(gdf["pct"], errors="coerce")
-        totals = gdf["class_or_component"].str.endswith("_total").sum()
         return "formula_derived", (
             f"data: {path} gives {len(gdf)} hydrocarbon-CLASS rows for {fid.replace('_', '-')} (sum of pct = "
             f"{_fmt(round(pct.sum(), 2))}, including sub-totals and `*_total` rows, so classes are double-counted); "
@@ -1171,7 +1169,7 @@ def _classify_one_fraction(ctx, fid, row, ik, o, val, g, rec, crecs, inv_rec, ra
                                f"reference); not matched against a raw file")
     if lumped:
         return "unknown", "lump/remainder row; no code path or raw file reproduces it"
-    return "unknown", (f"no code path or raw file reproduces this fraction" +
+    return "unknown", ("no code path or raw file reproduces this fraction" +
                        (f" (loop copies from {origin})" if origin else ""))
 
 

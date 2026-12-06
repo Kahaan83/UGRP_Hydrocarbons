@@ -53,7 +53,6 @@ from __future__ import annotations
 import json
 import math
 import sys
-import warnings as _warnings
 from pathlib import Path
 from typing import Any
 
@@ -66,7 +65,7 @@ _BASE = Path(__file__).resolve().parents[3]   # fuelblend_data/
 sys.path.insert(0, str(_BASE / "src"))
 
 from fuelblend.features.pure_features import (    # noqa: E402
-    pure_feature_row, FEATURE_NAMES, CLASSES,
+    pure_feature_row,
 )
 from fuelblend.features.mixture_features import extract_mixture_features  # noqa: E402
 
@@ -550,7 +549,7 @@ def _predict_viscosity(inchikeys, w_mass, x_mole, T_K, use_residual: bool = Fals
     if phys_val is None:
         # Try pure GBMs per component, then log-linear mix
         comp_df = _load_compounds()
-        comp_preds, comp_stds = [], []
+        comp_preds = []
         for ik, wi in zip(inchikeys, w_mass):
             smi = str(comp_df.loc[ik, "smiles"]) if ik in comp_df.index and pd.notna(comp_df.loc[ik, "smiles"]) else ""
             cls_val = str(comp_df.loc[ik, "cls"]) if ik in comp_df.index and pd.notna(comp_df.loc[ik, "cls"]) else "other"
