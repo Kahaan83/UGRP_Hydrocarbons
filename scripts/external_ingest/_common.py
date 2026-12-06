@@ -13,6 +13,7 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 # Production helper: md5 of "|".join(sorted InChIKeys), first 12 hex chars. Imported, not copied.
+from fuelblend.data.thermoml_sle import system_id  # noqa: E402,F401  (re-exported to the ingest scripts)
 
 STAGING_DIR = REPO / "data" / "interim" / "external_staging"
 OUT_DIR = REPO / "results" / "external_benchmarks"
