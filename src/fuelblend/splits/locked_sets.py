@@ -48,7 +48,7 @@ def locked_sets(path=os.environ.get("FUELBLEND_DEDUP_PATH", "data/unified/measur
         "dev_lock": {"real_fuel_ids": sorted(dev_f), "multi_system_ids": sorted(dev_m)},
         "rule": "Locked rows never used for tuning/model selection; access logged in reports/LOCKED_ACCESS.log",
     }
-    with open(os.path.join(out_dir, "locked.json"), "w") as f:
+    with open(os.path.join(out_dir, "locked.json"), "w", newline="\n") as f:   # LF, as .gitattributes pins it
         json.dump(payload, f, indent=1)
     return payload
 
