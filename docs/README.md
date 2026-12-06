@@ -24,7 +24,7 @@ Status labels: **current** = kept up to date, **reference** = accurate for its r
 
 ## Audits and data records (reference)
 
-`audit_2026-11-15.md`, `audit_fable_v5_2026-11-11.md`, `data_audit_2026-11-11.md`, `data_sources.csv`, `EXTERNAL_DATASETS_EXECUTION_LOG.md`, `ajftd_v5_note.md`, `v4_manual_downloads.md`.
+`claim_risk_fixes_v11c.md` and `revision_computations_v11c.md` (post-v11c claim-risk checks; scripts in `scripts/v11/claim_risk/`), `audit_2026-11-15.md`, `audit_fable_v5_2026-11-11.md`, `data_audit_2026-11-11.md`, `data_sources.csv`, `EXTERNAL_DATASETS_EXECUTION_LOG.md`, `ajftd_v5_note.md`, `v4_manual_downloads.md`.
 
 ## Round summaries (reference)
 
