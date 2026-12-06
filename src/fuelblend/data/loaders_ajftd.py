@@ -104,10 +104,6 @@ def _test_year(date) -> float:
     return float(m.group(1)) if m else np.nan
 
 
-def _unit_ok(unit: str, allowed: tuple[str, ...]) -> bool:
-    return str(unit).strip().lower().replace(" ", "") in allowed or str(unit).strip() in ("", "nan")
-
-
 def build_long(raw: pd.DataFrame, log: dict | None = None) -> pd.DataFrame:
     """Raw scrape table -> canonical long table (numeric rows only, exact duplicates dropped)."""
     log = {} if log is None else log
